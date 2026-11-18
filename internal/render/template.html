@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+:root {
+  --bg: #f5f0e6; --panel: #fbf8f1; --ink: #2a2520; --muted: #766c5f; --rule: #d9cfbd;
+  --accent: #8a4b14; --line: #8f8472;
+  --m-bg: #dfe9f1; --m-bd: #6f8fab; --f-bg: #f4e1e2; --f-bd: #b47f88; --u-bg: #ebe7db; --u-bd: #9d9582;
+  --l-bg: #f0ede6; --l-bd: #b9b2a3;
+  --m-bar: #3f7cc0; --f-bar: #e0709b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d1b18; --panel: #26231f; --ink: #ece5d8; --muted: #a39a8b; --rule: #3d3832;
+    --accent: #e0a560; --line: #7d7566;
+    --m-bg: #26384a; --m-bd: #6f95b8; --f-bg: #472d33; --f-bd: #c08893; --u-bg: #35322c; --u-bd: #8d8573;
+    --l-bg: #2b2925; --l-bd: #5d574c;
+    --m-bar: #6aa5e6; --f-bar: #f08cb4;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header {
+  display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap;
+  padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--rule);
+}
+header h1 { margin: 0; font: 600 20px/1.2 Georgia, "Times New Roman", serif; letter-spacing: .01em; }
+#stats { color: var(--muted); font-size: 13px; }
+.controls { margin-left: auto; display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.controls label { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 5px; }
+button, select, input {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 6px;
+}
+button { padding: 4px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+select { padding: 3px 4px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#menu { display: none; }
+main { flex: 1; display: flex; min-height: 0; position: relative; }
+#side {
+  width: 330px; flex: none; display: flex; flex-direction: column; min-height: 0;
+  background: var(--panel); border-right: 1px solid var(--rule);
+}
+#q { margin: 10px 12px 6px; padding: 7px 10px; }
+.tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--rule); }
+.tabs button {
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
+  padding: 6px 8px; color: var(--muted);
+}
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.pane { flex: 1; overflow: auto; padding: 12px 14px 20px; min-height: 0; }
+.pane[hidden] { display: none; }
+#list { list-style: none; margin: 0; padding: 0; }
+#list li { padding: 3px 0; border-bottom: 1px dotted var(--rule); }
+#count { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.yr { color: var(--muted); font-size: 12px; white-space: nowrap; }
+#info h2 { margin: 0 0 2px; font: 600 21px/1.25 Georgia, "Times New Roman", serif; overflow-wrap: anywhere; }
+#info h3 {
+  margin: 18px 0 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 2px;
+}
+#info dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; }
+#info dt { color: var(--muted); }
+#info dd { margin: 0; overflow-wrap: anywhere; }
+#info ul { margin: 2px 0 0; padding-left: 18px; }
+#info .notes { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 0; }
+.muted { color: var(--muted); }
+#stage { flex: 1; min-width: 0; position: relative; overflow: hidden; }
+#svg { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+#svg.drag { cursor: grabbing; }
+#privacy {
+  position: absolute; left: 10px; bottom: 8px; margin: 0; padding: 3px 9px; font-size: 12px;
+  color: var(--muted); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px;
+}
+#legend {
+  position: absolute; left: 10px; top: 10px; margin: 0; padding: 6px 10px; list-style: none; font-size: 12.5px;
+  max-width: 260px; max-height: 40%; overflow: auto;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 6px;
+}
+#legend[hidden] { display: none; }
+#legend li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#legend li.lost { color: var(--muted); }
+#legend a { color: var(--ink); }
+.sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+#empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+path { fill: none; stroke: var(--line); stroke-width: 1.5; }
+path.marr { stroke-width: 2.5; }
+.node { cursor: pointer; }
+.node rect { fill: var(--u-bg); stroke: var(--u-bd); stroke-width: 1.2; }
+.node.M rect { fill: var(--m-bg); stroke: var(--m-bd); }
+.node.F rect { fill: var(--f-bg); stroke: var(--f-bd); }
+.node.L rect { fill: var(--l-bg); stroke: var(--l-bd); stroke-dasharray: 4 3; }
+.node.dup rect { stroke-dasharray: 6 3; }
+.node.B rect { fill: color-mix(in srgb, var(--bc) 26%, var(--panel)); stroke: var(--bd); }
+.node.BM rect { fill: var(--panel); stroke: var(--bd); }
+.node.focus rect { stroke: var(--accent); stroke-width: 3; }
+/* sex marker: a blue or pink bar on the left of a box, on the inner edge
+   of a fan slice; shown on top of branch colours as well */
+.node .sx { stroke: none; pointer-events: none; }
+.node .sx.M { fill: var(--m-bar); }
+.node .sx.F { fill: var(--f-bar); }
+.node circle.sx { stroke-width: 4; }
+.node circle.sx.M { fill: none; stroke: var(--m-bar); }
+.node circle.sx.F { fill: none; stroke: var(--f-bar); }
+.node:hover rect { stroke-width: 2.4; }
+.node text { fill: var(--ink); font-size: 13px; pointer-events: none; }
+.node text.nm { font-weight: 600; }
+.node.L text.nm { font-weight: 400; font-style: italic; fill: var(--muted); }
+.node text.yr { fill: var(--muted); font-size: 11.5px; }
+.node .seg { fill: var(--u-bg); stroke: var(--u-bd); stroke-width: 1; }
+.node.M .seg { fill: var(--m-bg); stroke: var(--m-bd); }
+.node.F .seg { fill: var(--f-bg); stroke: var(--f-bd); }
+.node.L .seg { fill: var(--l-bg); stroke: var(--l-bd); }
+.node.B .seg { fill: color-mix(in srgb, var(--bc) 26%, var(--panel)); stroke: var(--bd); }
+.node.BM .seg { fill: var(--panel); stroke: var(--bd); }
+.node.focus .seg { stroke: var(--accent); stroke-width: 3; }
+.node:hover .seg { stroke-width: 2.4; }
+.node text.fan { font-size: 11.5px; }
+/* fan: every slice framed by a gap in the background colour, the
+   generations read as rings, families as blocks */
+.node .seg.fs { stroke: var(--bg); stroke-width: 1.4; stroke-linejoin: round; }
+.node:hover .seg.fs { stroke: var(--ink); stroke-width: 1.6; }
+.node.L .seg.fs { stroke-dasharray: none; }
+.node.BM .seg.fs { fill: color-mix(in srgb, var(--bc) 10%, var(--panel)); }
+/* group colours are drawn a little towards the text colour as outlines, so
+   that light ones (the white line) stay visible on both themes */
+.node, path.bedge, path.frame, text.gl { --bd: color-mix(in srgb, var(--bc) 72%, var(--ink)); }
+/* branch outlines keep their width at every zoom level */
+path.bedge { fill: none; stroke: var(--bd); stroke-width: 2.5; stroke-linejoin: round; pointer-events: none; vector-effect: non-scaling-stroke; }
+/* group frames in the top-down and left-right views */
+path.frame { fill: none; stroke: var(--bd); stroke-width: 2; stroke-linecap: square; pointer-events: none; vector-effect: non-scaling-stroke; }
+text.gl {
+  fill: var(--bd); font-size: 12px; font-weight: 600; pointer-events: none;
+  stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke;
+}
+.node text.gl { font-size: 10.5px; font-weight: 400; font-style: italic; stroke: none; }
+.tg circle { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5; }
+.tg path { stroke: var(--accent); stroke-width: 1.8; }
+.tg:hover circle { fill: var(--accent); }
+.tg:hover path { stroke: var(--panel); }
+#map {
+  position: absolute; right: 10px; bottom: 10px; width: 300px; height: 200px; overflow: hidden;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .18); touch-action: none; cursor: crosshair;
+}
+#map[hidden], #mapb[hidden] { display: none; }
+#mapc { width: 100%; height: 100%; display: block; }
+#mapv {
+  position: absolute; pointer-events: none; border: 2px solid var(--accent); border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+#mapr {
+  position: absolute; left: 0; top: 0; width: 24px; height: 24px; cursor: nwse-resize;
+  background: linear-gradient(135deg, var(--accent) 0 3px, transparent 3px 6px, var(--accent) 6px 8px,
+    transparent 8px 11px, var(--accent) 11px 13px, transparent 13px);
+}
+#mapx { position: absolute; right: 4px; top: 4px; padding: 0 7px; line-height: 20px; cursor: pointer; }
+#mapb { position: absolute; right: 10px; bottom: 10px; }
+.node text.more { fill: var(--accent); font-size: 15px; font-weight: 700; }
+@media (max-width: 800px) {
+  #menu { display: block; }
+  #side { position: absolute; z-index: 2; top: 0; bottom: 0; left: 0; width: min(330px, 88vw); transform: translateX(-101%); transition: transform .18s; box-shadow: 0 0 24px rgba(0,0,0,.25); }
+  #side.open { transform: none; }
+  #stats { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { #side { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <button id="menu" type="button" aria-controls="side" aria-expanded="false">☰</button>
+  <h1>{{TITLE}}</h1>
+  <span id="stats"></span>
+  <div class="controls">
+    <label><span data-t="view"></span> <select id="view"></select></label>
+    <label><span data-t="ancestors"></span> <select id="anc"></select></label>
+    <label><span data-t="descendants"></span> <select id="desc"></select></label>
+    <button id="zout" type="button" aria-label="Zoom out">−</button>
+    <button id="zin" type="button" aria-label="Zoom in">+</button>
+    <button id="fit" type="button" data-t="fit"></button>
+  </div>
+</header>
+<main>
+  <aside id="side">
+    <input id="q" type="search" autocomplete="off">
+    <div class="tabs" role="tablist">
+      <button id="tab-info" type="button" role="tab" aria-controls="info" data-t="person"></button>
+      <button id="tab-people" type="button" role="tab" aria-controls="people" data-t="people"></button>
+    </div>
+    <div id="info" class="pane" role="tabpanel"></div>
+    <div id="people" class="pane" role="tabpanel" hidden>
+      <div id="count"></div>
+      <ul id="list"></ul>
+    </div>
+  </aside>
+  <section id="stage">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="vp"></g></svg>
+    <ul id="legend" hidden></ul>
+    <p id="privacy" hidden></p>
+    <div id="map" hidden>
+      <canvas id="mapc"></canvas>
+      <div id="mapv"></div>
+      <div id="mapr"></div>
+      <button id="mapx" type="button">×</button>
+    </div>
+    <button id="mapb" type="button" data-t="overview" hidden></button>
+  </section>
+</main>
+<script id="data" type="application/json">{{DATA}}</script>
+<script>
+(function () {
+'use strict';
+
+var I18N = {
+  en: {
+    view: 'View', viewV: 'Top-down', viewH: 'Left to right', viewF: 'Fan',
+    ancestors: 'Ancestors', descendants: 'Descendants', fit: 'Fit', person: 'Person', people: 'People',
+    search: 'Search name or year…', all: 'all', persons: 'persons', families: 'families',
+    born: 'Born', chr: 'Baptised', died: 'Died', buried: 'Buried', occupation: 'Occupation', sex: 'Sex',
+    male: 'male', female: 'female', parents: 'Parents', siblings: 'Siblings', halfSiblings: 'Half-siblings', family: 'Family',
+    partner: 'Partner', married: 'Married', divorced: 'Divorced', children: 'Children', notes: 'Notes',
+    unknown: 'Unknown', living: 'Living person', livingFounder: 'Living founder', yes: 'yes',
+    ref: 'Reference', branch: 'Line', also: 'also', marriedIn: 'by marriage',
+    collapse: 'Hide descendants', expand: 'Show descendants',
+    overview: 'Overview', hideMap: 'Hide overview', resizeMap: 'Drag to resize',
+    livingNote: 'Details of living people are not shown.',
+    of: 'of', refine: 'Refine the search to see more.', empty: 'No people to show.',
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    dq: { ABT: 'about', ABOUT: 'about', CAL: 'calculated', EST: 'estimated', BEF: 'before', AFT: 'after',
+          BET: 'between', AND: 'and', FROM: 'from', TO: 'to', INT: '' }
+  },
+  de: {
+    view: 'Ansicht', viewV: 'Von oben', viewH: 'Von links', viewF: 'Fächer',
+    ancestors: 'Vorfahren', descendants: 'Nachkommen', fit: 'Einpassen', person: 'Person', people: 'Personen',
+    search: 'Name oder Jahr suchen…', all: 'alle', persons: 'Personen', families: 'Familien',
+    born: 'Geboren', chr: 'Getauft', died: 'Gestorben', buried: 'Bestattet', occupation: 'Beruf', sex: 'Geschlecht',
+    male: 'männlich', female: 'weiblich', parents: 'Eltern', siblings: 'Geschwister', halfSiblings: 'Halbgeschwister', family: 'Familie',
+    partner: 'Partner', married: 'Heirat', divorced: 'Scheidung', children: 'Kinder', notes: 'Notizen',
+    unknown: 'Unbekannt', living: 'Lebende Person', livingFounder: 'Stammeltern, lebend', yes: 'ja',
+    ref: 'Kennung', branch: 'Linie', also: 'auch', marriedIn: 'eingeheiratet',
+    collapse: 'Nachkommen ausblenden', expand: 'Nachkommen einblenden',
+    overview: 'Übersicht', hideMap: 'Übersicht ausblenden', resizeMap: 'Ziehen, um die Größe zu ändern',
+    livingNote: 'Angaben zu lebenden Personen werden nicht angezeigt.',
+    of: 'von', refine: 'Suche verfeinern, um mehr zu sehen.', empty: 'Keine Personen vorhanden.',
+    months: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
+    dq: { ABT: 'um', ABOUT: 'um', CAL: 'berechnet', EST: 'geschätzt', BEF: 'vor', AFT: 'nach',
+          BET: 'zwischen', AND: 'und', FROM: 'von', TO: 'bis', INT: '' }
+  }
+};
+
+var D = JSON.parse(document.getElementById('data').textContent);
+var P = D.people, F = D.fams;
+var T = I18N[D.lang] || I18N.en;
+var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+var $ = function (id) { return document.getElementById(id); };
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function norm(s) {
+  return String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+function fmtDate(s) {
+  if (!s) return '';
+  return s.replace(/@#D[A-Z ]+@\s*/g, '')
+    .replace(/\b(ABT|ABOUT|CAL|EST|BEF|AFT|BET|AND|FROM|TO|INT)\b\.?/g, function (m, q) { return T.dq[q]; })
+    .replace(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b/gi, function (m) {
+      return T.months[MONTHS.indexOf(m.toUpperCase())];
+    })
+    .replace(/\s+/g, ' ').trim();
+}
+function dn(p) { return p.l ? (p.lf ? T.livingFounder : T.living) : (p.n || T.unknown); }
+// For a living founder the group label takes the place of the life dates.
+function life(p) {
+  if (p.l) return p.gn || '';
+  if (p.by && p.dy) return p.by + '–' + p.dy;
+  if (p.by) return '* ' + p.by + (p.dd ? ' †' : '');
+  if (p.dy) return '† ' + p.dy;
+  return p.dd ? '†' : '';
+}
+// Coloured groups (family lines, houses, branches): class and colour
+// variable for the box or slice of p. A group may sit inside another one
+// (parent, 1-based); a group without root has no founder on the page.
+var BR = D.branches || [];
+function gname(n) { var b = BR[n - 1]; return b.name || (b.root != null ? P[b.root].n || '' : ''); }
+// gdepth(n): nesting level of group n, 0 at the top.
+function gdepth(n) { var d = 0; while ((n = BR[n - 1].parent || 0)) d++; return d; }
+// founded.get(i): the group person i founded. The group's label also stands
+// on the placeholder of a living founder.
+var founded = new Map();
+BR.forEach(function (b, k) {
+  if (b.root == null) return;
+  founded.set(b.root, k + 1);
+  if (P[b.root].lf) P[b.root].gn = gname(k + 1);
+});
+function bcolor(p) { return p.br && BR[p.br - 1] ? BR[p.br - 1].color : ''; }
+function pcls(p) { return (p.l ? 'L' : (p.x || 'U')) + (bcolor(p) ? (p.bm ? ' BM' : ' B') : ''); }
+// Sex of p for the blue or pink marker: 'M', 'F' or '' (unknown or masked).
+function sex(p) { return !p.l && (p.x === 'M' || p.x === 'F') ? p.x : ''; }
+function pstyle(p) { return bcolor(p) ? ' style="--bc:' + esc(bcolor(p)) + '"' : ''; }
+function key(i) { return P[i].id ? P[i].id : '~' + i; }
+function href(i) { return '#' + encodeURIComponent(key(i)); }
+
+var idIdx = new Map();
+P.forEach(function (p, i) { if (p.id && !idIdx.has(p.id)) idIdx.set(p.id, i); });
+
+/* ---------- static texts ---------- */
+document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = T[el.dataset.t]; });
+$('q').placeholder = T.search;
+$('q').setAttribute('aria-label', T.search);
+var known = P.filter(function (p) { return !p.l; }).length;
+$('stats').textContent = known + ' ' + T.persons + ' · ' + F.length + ' ' + T.families;
+if (D.deceasedOnly) { $('privacy').textContent = T.livingNote; $('privacy').hidden = false; }
+
+if (BR.length) {
+  // A tree: each group indented under the group it belongs to.
+  $('legend').innerHTML = BR.map(function (b, k) {
+    var sw = '<i class="sw" style="background:' + esc(b.color) + '"></i>' + esc(gname(k + 1));
+    return '<li' + (b.root == null ? ' class="lost"' : '') + ' style="padding-left:' + gdepth(k + 1) * 14 + 'px">' +
+      (b.root == null ? sw : '<a href="' + href(b.root) + '">' + sw + '</a>') + '</li>';
+  }).join('');
+  $('legend').hidden = false;
+}
+
+var ALL = 99;
+function fillGens(sel, def, from) {
+  for (var g = from; g <= 10; g++) sel.add(new Option(String(g), String(g)));
+  sel.add(new Option(T.all, String(ALL)));
+  sel.value = String(def);
+}
+[['v', T.viewV], ['h', T.viewH], ['f', T.viewF]].forEach(function (o) { $('view').add(new Option(o[1], o[0])); });
+fillGens($('anc'), D.anc, 0);
+fillGens($('desc'), D.desc, 1);
+
+/* ---------- layout ---------- */
+// The hourglass chart is laid out in (s, g) coordinates: s runs along one
+// generation (siblings side by side), g runs across generations. The
+// top-down view maps (s, g) to (x, y), the left-to-right view to (y, x).
+// The second one uses one-line boxes, so a generation of several hundred
+// people becomes a long list instead of an extremely wide row.
+var MODES = {
+  v: { BS: 176, BG: 48, HG: 18, SG: 22, VG: 64 },
+  h: { BS: 26, BG: 276, HG: 12, SG: 3, VG: 46 }
+};
+var view = 'v', BS, BG, HG, SG, VG, ROW;
+var maxAnc = +$('anc').value, maxDesc = +$('desc').value, focus = -1;
+var boxes = [], lines = [], bounds = null, focusAt = [0, 0];
+// Branches opened or closed by hand: person index -> true (open) / false
+// (closed). Everybody else is open down to the chosen number of generations.
+var branch = new Map();
+// What the overview map draws: connector paths, boxes and fan slices.
+var mini = { lines: [], boxes: [], slices: [] };
+
+function setView(v) {
+  view = MODES[v] || v === 'f' ? v : 'v';
+  var c = MODES[view === 'h' ? 'h' : 'v'];
+  BS = c.BS; BG = c.BG; HG = c.HG; SG = c.SG; VG = c.VG; ROW = BG + VG;
+}
+function box(i, s, g, flags) { boxes.push({ i: i, s: s, g: g, f: flags || {} }); }
+// path through the given points, listed as s1, g1, s2, g2, …
+function path(p) {
+  var d = '';
+  for (var i = 0; i < p.length; i += 2) {
+    d += (i ? 'L' : 'M') + (view === 'h' ? p[i + 1] + ' ' + p[i] : p[i] + ' ' + p[i + 1]);
+  }
+  return d;
+}
+function line(d, cls) { mini.lines.push(d); lines.push('<path' + (cls ? ' class="' + cls + '"' : '') + ' d="' + d + '"/>'); }
+
+function descNode(i, depth, seen) {
+  var n = { i: i, fams: [], row: [null], gw: BS, cw: 0, w: BS, dup: false, tg: '' };
+  var fs = P[i].fs || [];
+  if (seen.has(i)) {
+    n.dup = fs.length > 0;
+  } else {
+    seen.add(i);
+    var open = branch.has(i) ? branch.get(i) : depth < maxDesc;
+    fs.forEach(function (fi) {
+      var f = F[fi], fam = { sp: f.h === i ? f.w : f.h, kids: [] };
+      if (f.c.length) n.tg = open ? 'open' : 'closed';
+      if (open) f.c.forEach(function (c) { fam.kids.push(descNode(c, depth + 1, seen)); });
+      n.fams.push(fam);
+    });
+  }
+  var sp = n.fams.filter(function (f) { return f.sp >= 0; });
+  // null stands for the person itself; with several partners the person sits between the first two
+  n.row = sp.length >= 2 ? [sp[0], null].concat(sp.slice(1)) : [null].concat(sp);
+  n.gw = n.row.length * BS + (n.row.length - 1) * SG;
+  var k = 0;
+  n.fams.forEach(function (f) { f.kids.forEach(function (c) { n.cw += c.w; k++; }); });
+  if (k) n.cw += (k - 1) * HG;
+  n.w = Math.max(n.gw, n.cw);
+  return n;
+}
+
+function placeDesc(n, s0, gen, isRoot) {
+  // top-down: parents centred above their children; left-to-right: parents
+  // level with their first child, like an outline, so relatives stay close
+  var al = view === 'h' ? 0 : 0.5;
+  var g = gen * ROW, gs = s0 + (n.w - n.gw) * al, mg = g + BG / 2;
+  var pj = n.row.indexOf(null), ps = gs + pj * (BS + SG);
+  box(n.i, ps, g, { focus: isRoot, dup: n.dup, tg: n.tg });
+  var ks = s0 + (n.w - n.cw) * al;
+  n.fams.forEach(function (f, fj) {
+    var os = ps + BS / 2, og = g + BG;
+    if (f.sp >= 0) {
+      var j = n.row.indexOf(f), bs = gs + j * (BS + SG);
+      box(f.sp, bs, g, {});
+      if (Math.abs(j - pj) === 1) {
+        var e = Math.min(bs, ps) + BS;
+        line(path([e, mg, e + SG, mg]), 'marr');
+        os = e + SG / 2; og = mg;
+      } else {
+        var top = g - 8 - (j - 2) * 5, from = ps + BS / 2 + BS * 0.07;
+        line(path([from, g, from, top, bs + BS / 2, top, bs + BS / 2, g]), 'marr');
+        os = bs + BS / 2;
+      }
+    }
+    if (!f.kids.length) return;
+    var bar = g + BG + VG * (0.22 + (fj % 6) * 0.11), d = '';
+    f.kids.forEach(function (c) {
+      var cs = placeDesc(c, ks, gen + 1, false);
+      ks += c.w + HG;
+      d += path([os, og, os, bar, cs, bar, cs, g + ROW]);
+    });
+    line(d);
+  });
+  return ps + BS / 2;
+}
+
+function ancNode(i, depth, seen) {
+  var n = { i: i, fa: null, mo: null, w: BS, cs: BS / 2, more: false };
+  var fc = P[i].fc;
+  if (!fc || !fc.length) return n;
+  var f = F[fc[0]];
+  if (f.h < 0 && f.w < 0) return n;
+  if (depth >= maxAnc || seen.has(i)) { n.more = true; return n; }
+  seen.add(i);
+  if (f.h >= 0) n.fa = ancNode(f.h, depth + 1, seen);
+  if (f.w >= 0) n.mo = ancNode(f.w, depth + 1, seen);
+  if (n.fa && n.mo) {
+    n.w = n.fa.w + HG + n.mo.w;
+    n.cs = (n.fa.cs + n.fa.w + HG + n.mo.cs) / 2;
+  } else {
+    var o = n.fa || n.mo;
+    n.w = o.w; n.cs = o.cs;
+  }
+  return n;
+}
+
+function placeAnc(n, s0, gen, isRoot) {
+  var g = gen * ROW, pg = g - ROW, cs = s0 + n.cs;
+  if (!isRoot) box(n.i, cs - BS / 2, g, { more: n.more ? 'u' : '' });
+  if (n.fa && n.mo) {
+    placeAnc(n.fa, s0, gen - 1, false);
+    placeAnc(n.mo, s0 + n.fa.w + HG, gen - 1, false);
+    var a = s0 + n.fa.cs + BS / 2, b = s0 + n.fa.w + HG + n.mo.cs - BS / 2, mg = pg + BG / 2;
+    line(path([a, mg, b, mg]), 'marr');
+    line(path([cs, mg, cs, g]));
+  } else if (n.fa || n.mo) {
+    placeAnc(n.fa || n.mo, s0, gen - 1, false);
+    line(path([cs, pg + BG, cs, g]));
+  }
+}
+
+// Siblings of the focused person stand beside it: full siblings next to the
+// person, half-siblings further out below the other partner of the shared
+// parent (father's side first, mother's side after).
+function placeSiblings(fs, left, right, a) {
+  var fc = P[focus].fc;
+  if (!fc || !fc.length) return;
+  var f0 = F[fc[0]], s0 = fs - a.cs, pg = -ROW, mg = pg + BG / 2;
+  var known = new Set(f0.c);
+  known.add(focus);
+  left -= HG + BS; right += HG;
+  function sib(i, side) {
+    var s = side < 0 ? left : right;
+    if (side < 0) left -= BS + HG; else right += BS + HG;
+    box(i, s, 0, { more: (P[i].fs || []).length ? 'd' : '' });
+    return s + BS / 2;
+  }
+
+  var at = f0.c.indexOf(focus), bar = -VG * 0.375, d = '', j, cs;
+  for (j = at - 1; j >= 0; j--) { cs = sib(f0.c[j], -1); d += path([fs, bar, cs, bar, cs, 0]); }
+  for (j = at + 1; j < f0.c.length; j++) { cs = sib(f0.c[j], 1); d += path([fs, bar, cs, bar, cs, 0]); }
+  if (d && !a.fa && !a.mo) d += path([fs, 0, fs, bar]);
+  if (d) line(d);
+
+  function halves(par, ps, side) {
+    var n = 0, m = 0;
+    (P[par].fs || []).forEach(function (fj) {
+      if (fj === fc[0]) return;
+      var fam = F[fj], kids = fam.c.filter(function (c) { return !known.has(c); });
+      if (!kids.length) return;
+      kids.forEach(function (c) { known.add(c); });
+      var sp = fam.h === par ? fam.w : fam.h, hb = -VG * (0.53 + (m++ % 3) * 0.125);
+      var os = ps + BS / 2 + side * BS * 0.14, og = pg + BG;
+      if (sp >= 0) {
+        n++;
+        var bs = ps + side * n * (BS + SG);
+        box(sp, bs, pg, {});
+        if (n === 1) {
+          var e = Math.min(bs, ps) + BS;
+          line(path([e, mg, e + SG, mg]), 'marr');
+          os = e + SG / 2; og = mg;
+        } else {
+          var top = pg - 8 - (n - 2) * 5, from = ps + BS / 2 + side * BS * 0.07;
+          line(path([from, pg, from, top, bs + BS / 2, top, bs + BS / 2, pg]), 'marr');
+          os = bs + BS / 2;
+        }
+      }
+      var h = '';
+      kids.forEach(function (c) { var ks = sib(c, side); h += path([os, og, os, hb, ks, hb, ks, 0]); });
+      line(h);
+    });
+  }
+  if (a.fa) halves(a.fa.i, s0 + a.fa.cs - BS / 2, -1);
+  if (a.mo) halves(a.mo.i, s0 + (a.fa ? a.fa.w + HG : 0) + a.mo.cs - BS / 2, 1);
+}
+
+function trunc(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+// Frames around the coloured groups: for every generation row the boxes of
+// a group (partners included) form runs, broken where a box of somebody
+// else stands between them. Each run is a band; bands of neighbouring rows
+// meet in the middle of the gap between the rows, and the outline of all
+// bands together is drawn, so the frame steps along with the generations.
+// Nested groups keep a smaller distance and so sit inside their parent's
+// frame. Returns the frame paths and the name labels.
+function frames() {
+  var paths = [], labels = [], placed = [];
+  if (!BR.length) return { paths: paths, labels: labels };
+  var rows = new Map(); // g -> boxes sorted by s
+  boxes.forEach(function (o) {
+    if (!rows.has(o.g)) rows.set(o.g, []);
+    rows.get(o.g).push(o);
+  });
+  rows.forEach(function (r) { r.sort(function (a, b) { return a.s - b.s; }); });
+  var gens = Array.from(rows.keys()).sort(function (a, b) { return a - b; });
+  // groups a box is framed by: its own and all enclosing ones
+  function within(o, n) {
+    for (var m = P[o.i].br || 0; m; m = BR[m - 1].parent || 0) if (m === n) return true;
+    return false;
+  }
+  BR.forEach(function (b, k) {
+    var n = k + 1, depth = gdepth(n);
+    var ps = Math.max(1, HG / 2 - 1 - depth * HG / 6), pg = Math.max(4, VG / 2 - 6 - depth * 5);
+    var bands = []; // per generation row index: list of [s0, s1, founder]
+    var any = false;
+    gens.forEach(function (g, gi) {
+      var runs = [], cur = null;
+      rows.get(g).forEach(function (o) {
+        if (within(o, n)) {
+          if (!cur) { cur = [o.s - ps, o.s + BS + ps, false]; runs.push(cur); }
+          cur[1] = o.s + BS + ps;
+          if (o.i === b.root) cur[2] = true;
+          any = true;
+        } else {
+          cur = null;
+        }
+      });
+      bands[gi] = runs;
+    });
+    if (!any) return;
+    // Pieces of [a, b] not covered by any of the runs.
+    function minus(a, b, runs) {
+      var out = [[a, b]];
+      (runs || []).forEach(function (r) {
+        var next = [];
+        out.forEach(function (x) {
+          if (r[1] <= x[0] || r[0] >= x[1]) { next.push(x); return; }
+          if (r[0] > x[0]) next.push([x[0], r[0]]);
+          if (r[1] < x[1]) next.push([r[1], x[1]]);
+        });
+        out = next;
+      });
+      return out;
+    }
+    var d = '', labelled = false, first = null;
+    gens.forEach(function (g, gi) {
+      var up = gi > 0 && gens[gi - 1] === g - ROW && bands[gi - 1].length ? bands[gi - 1] : null;
+      var down = gi + 1 < gens.length && gens[gi + 1] === g + ROW && bands[gi + 1].length ? bands[gi + 1] : null;
+      bands[gi].forEach(function (r) {
+        // edges between two rows of the group lie in the middle of the gap
+        var top = g - pg, bot = g + BG + pg;
+        var t0 = g - VG / 2, b0 = g + BG + VG / 2;
+        var tops = up ? minus(r[0], r[1], up) : [[r[0], r[1]]];
+        var bots = down ? minus(r[0], r[1], down) : [[r[0], r[1]]];
+        // where a neighbouring row continues the band, it reaches into the gap
+        var tc = up && tops.length !== 1 || up && (tops[0][0] !== r[0] || tops[0][1] !== r[1]);
+        var bc = down && bots.length !== 1 || down && (bots[0][0] !== r[0] || bots[0][1] !== r[1]);
+        var y0 = tc ? t0 : top, y1 = bc ? b0 : bot;
+        tops.forEach(function (x) { d += path([x[0], y0, x[1], y0]); });
+        bots.forEach(function (x) { d += path([x[0], y1, x[1], y1]); });
+        d += path([r[0], y0, r[0], y1]) + path([r[1], y0, r[1], y1]);
+        if (!first) first = { s: r[0], g: y0 };
+        if (r[2] && !labelled) { labelled = true; first = { s: r[0], g: y0 }; }
+      });
+    });
+    paths.push('<path class="frame" style="--bc:' + esc(b.color) + '" d="' + d + '"/>');
+    // The name on the top edge of the frame at the founder's row. Nested
+    // frames whose corners lie close together (the founders are not in the
+    // chart) would put their names on top of each other: move right instead.
+    var hz = view === 'h', x = hz ? first.g + 8 : first.s + 8, y = hz ? first.s + 4 : first.g + 4;
+    var text = trunc(gname(n), 40), w = text.length * 7 + 6;
+    for (var moved = true; moved;) {
+      moved = false;
+      placed.forEach(function (q) {
+        if (Math.abs(q.y - y) < 14 && x < q.x + q.w && q.x < x + w) { x = q.x + q.w + 8; moved = true; }
+      });
+    }
+    placed.push({ x: x, y: y, w: w });
+    labels.push('<text class="gl" style="--bc:' + esc(b.color) + '" x="' + x + '" y="' + y + '">' + esc(text) + '</text>');
+  });
+  return { paths: paths, labels: labels };
+}
+
+function layoutChart() {
+  var d = descNode(focus, 0, new Set());
+  var fs = placeDesc(d, 0, 0, true);
+  var a = ancNode(focus, 0, new Set());
+  placeAnc(a, fs - a.cs, 0, true);
+  var gs = fs - BS / 2 - d.row.indexOf(null) * (BS + SG);
+  placeSiblings(fs, gs, gs + d.gw, a);
+
+  var fr = frames();
+  var out = lines.concat(fr.paths), hz = view === 'h', W = hz ? BG : BS, H = hz ? BS : BG;
+  var b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  boxes.forEach(function (o) {
+    var p = P[o.i], cls = 'node ' + pcls(p);
+    var x = hz ? o.g : o.s, y = hz ? o.s : o.g, yr = esc(life(p));
+    if (o.f.focus) cls += ' focus';
+    if (o.f.dup) cls += ' dup';
+    var s = '<g class="' + cls + '"' + pstyle(p) + ' data-i="' + o.i + '" transform="translate(' + x + ',' + y + ')">' +
+      '<title>' + esc(dn(p)) + '</title>' +
+      '<rect width="' + W + '" height="' + H + '" rx="' + (hz ? 5 : 7) + '"/>';
+    if (sex(p)) {
+      // the left end of the box, following its rounded corners
+      var r = hz ? 5 : 7;
+      s += '<path class="sx ' + sex(p) + '" d="M' + r + ' 0A' + r + ' ' + r + ' 0 0 0 0 ' + r + 'V' + (H - r) +
+        'A' + r + ' ' + r + ' 0 0 0 ' + r + ' ' + H + 'Z"/>';
+    }
+    if (hz) {
+      s += '<text class="nm" x="10" y="17.5">' + esc(trunc(dn(p), yr ? 24 : 32)) + '</text>' +
+        '<text class="yr" x="' + (W - (o.f.tg ? 24 : 8)) + '" y="17.5" text-anchor="end">' + yr + '</text>';
+      if (o.f.more === 'u') s += '<text class="more" x="-5" y="18" text-anchor="end">⋯</text>';
+      if (o.f.more === 'd' || o.f.dup) s += '<text class="more" x="' + (W + 5) + '" y="18">⋯</text>';
+    } else {
+      s += '<text class="nm" x="13" y="20">' + esc(trunc(dn(p), 22)) + '</text>' +
+        '<text class="yr" x="13" y="37">' + yr + '</text>';
+      if (o.f.more === 'u') s += '<text class="more" x="' + (W / 2) + '" y="-5" text-anchor="middle">⋯</text>';
+      if (o.f.more === 'd' || o.f.dup) s += '<text class="more" x="' + (W / 2) + '" y="' + (H + 14) + '" text-anchor="middle">⋯</text>';
+    }
+    if (o.f.tg) {
+      s += '<g class="tg" data-tg="' + o.i + '" data-open="' + (o.f.tg === 'open' ? 1 : 0) + '" transform="translate(' +
+        (hz ? W - 12 : W / 2) + ',' + (hz ? H / 2 : H) + ')"><title>' + (o.f.tg === 'open' ? T.collapse : T.expand) +
+        '</title><circle r="' + (hz ? 7 : 8) + '"/><path d="M-4 0H4' + (o.f.tg === 'open' ? '' : 'M0 -4V4') + '"/></g>';
+    }
+    out.push(s + '</g>');
+    mini.boxes.push({ x: x, y: y, w: W, h: H, c: p.l ? 'l' : (p.x || 'U').toLowerCase(), bc: bcolor(p), focus: o.f.focus });
+    b.x0 = Math.min(b.x0, x); b.y0 = Math.min(b.y0, y);
+    b.x1 = Math.max(b.x1, x + W); b.y1 = Math.max(b.y1, y + H);
+  });
+  bounds = b;
+  focusAt = hz ? [BG / 2, fs] : [fs, BG / 2];
+  return out.concat(fr.labels);
+}
+
+// Fan chart: the focused person in the centre, descendants in rings below,
+// ancestors in rings above (father's side left, mother's side right). The
+// ancestors take at most half the circle and the descendants everything
+// the ancestors leave free. A slice is as wide as the
+// people beyond it need, and at least wide enough for one line of text, so
+// even a generation of several hundred people stays readable.
+function layoutFan() {
+  var R0 = 74, RING = 124, ARC = 15, FULL = 2 * Math.PI;
+  var out = [], edges = [], rmax = R0;
+
+  function down(i, g, seen) {
+    var n = { i: i, kids: [], a: 0, h: 0 };
+    if (seen.has(i)) return n;
+    seen.add(i);
+    if (g < maxDesc) (P[i].fs || []).forEach(function (fi) {
+      F[fi].c.forEach(function (c) { n.kids.push(down(c, g + 1, seen)); });
+    });
+    n.kids.forEach(function (k) { n.h = Math.max(n.h, k.h + 1); });
+    return n;
+  }
+  function up(i, g, seen) {
+    var n = { i: i, kids: [], a: 0, h: 0 }, fc = P[i].fc;
+    if (seen.has(i)) return n;
+    seen.add(i);
+    if (g < maxAnc && fc && fc.length) {
+      var f = F[fc[0]];
+      [f.h, f.w].forEach(function (q) { if (q >= 0) n.kids.push(up(q, g + 1, seen)); });
+    }
+    n.kids.forEach(function (k) { n.h = Math.max(n.h, k.h + 1); });
+    return n;
+  }
+  var below = down(focus, 0, new Set()), above = up(focus, 0, new Set());
+  var both = below.kids.length > 0 && above.kids.length > 0;
+
+  function xy(r, a) { return (r * Math.cos(a)).toFixed(1) + ' ' + (r * Math.sin(a)).toFixed(1); }
+
+  // Lays out one tree in the angle budget around the direction mid. inner[g]
+  // is the inner radius of the ring of generation g. Rings are widened, and
+  // if that is not enough pushed outwards, until the angles all slices need
+  // add up to no more than the budget.
+  function fan(root, budget, mid, outlines) {
+    if (!root.kids.length) return 0;
+    var inner = [], depth = root.h;
+    function need(n, g) {
+      var sum = 0;
+      n.kids.forEach(function (k) { sum += need(k, g + 1); });
+      n.a = g ? Math.max(ARC / inner[g], sum) : sum;
+      return n.a;
+    }
+    function total(scale, push) {
+      for (var g = 1; g <= depth + 1; g++) inner[g] = R0 + push + (g - 1) * RING * scale;
+      return need(root, 0);
+    }
+    function solve(lo, hi, f) {
+      if (f(lo) <= budget) return lo;
+      for (var i = 0; i < 30; i++) {
+        var m = (lo + hi) / 2;
+        if (f(m) > budget) lo = m; else hi = m;
+      }
+      return hi;
+    }
+    var scale = solve(1, 2.4, function (v) { return total(v, 0); });
+    var push = solve(0, 20000, function (v) { return total(scale, v); });
+    var used = total(scale, push);
+    rmax = Math.max(rmax, inner[depth + 1]);
+
+    function slice(n, g, a0, a1, pbr) {
+      var p = P[n.i], r0 = inner[g], r1 = inner[g + 1], span = Math.min(a1 - a0, FULL - 1e-4);
+      var e = a0 + span, big = span > Math.PI ? 1 : 0, l = life(p);
+      var s = '<g class="node ' + pcls(p) + '"' + pstyle(p) + ' data-i="' + n.i + '"><title>' +
+        esc(dn(p) + (l ? ' (' + l + ')' : '')) + '</title><path class="seg fs" d="M' + xy(r0, a0) +
+        'A' + r0 + ' ' + r0 + ' 0 ' + big + ' 1 ' + xy(r0, e) + 'L' + xy(r1, e) +
+        'A' + r1 + ' ' + r1 + ' 0 ' + big + ' 0 ' + xy(r1, a0) + 'Z"/>';
+      if (sex(p)) {
+        // a band along the inner edge, inside the gap around the slice
+        var b0 = r0 + 1.5, b1 = r0 + 5, g0 = a0 + 0.8 / b0, g1 = e - 0.8 / b0;
+        if (g1 > g0) {
+          s += '<path class="sx ' + sex(p) + '" d="M' + xy(b0, g0) + 'A' + b0 + ' ' + b0 + ' 0 ' + big + ' 1 ' + xy(b0, g1) +
+            'L' + xy(b1, g1) + 'A' + b1 + ' ' + b1 + ' 0 ' + big + ' 0 ' + xy(b1, g0) + 'Z"/>';
+        }
+      }
+      if (r0 * span >= 12) {
+        var mid = (a0 + e) / 2, deg = mid * 180 / Math.PI, flip = Math.cos(mid) < 0;
+        var room = Math.max(4, Math.floor((r1 - r0 - 16) / 6.4)), label = dn(p);
+        label = l && label.length + l.length + 2 <= room ? label + '  ' + l : trunc(label, room);
+        // a founder's slice names the group on a second line where it fits
+        var gn = founded.has(n.i) && r0 * span >= 28 ? gname(founded.get(n.i)) : '';
+        var tf = ' transform="rotate(' + (flip ? deg + 180 : deg).toFixed(2) + ') translate(' +
+          (flip ? -(r0 + 10) : r0 + 10) + ',0)"' + (flip ? ' text-anchor="end"' : '');
+        s += '<text class="fan" dy="' + (gn ? '-.25em' : '.35em') + '"' + tf + '>' + esc(label) + '</text>';
+        if (gn) s += '<text class="fan gl" dy="1.05em"' + tf + '>' + esc(trunc(gn, room)) + '</text>';
+      }
+      out.push(s + '</g>');
+      mini.slices.push({ d: s.match(/ d="([^"]+)"/)[1], c: p.l ? 'l' : (p.x || 'U').toLowerCase(), bc: bcolor(p), bm: p.bm });
+      n.a0 = a0; n.e = e; n.r1 = r1;
+      spread(n, g, a0, a1, p.br);
+      // A coloured branch starts here: outline it along the outside of its
+      // outermost slices, so the frame follows the shape of the branch.
+      if (outlines && bcolor(p) && p.br !== pbr) {
+        var d = 'M' + xy(r0, e) + 'A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + xy(r0, a0);
+        (function rim(m) {
+          if (m.kids.length) { m.kids.forEach(rim); return; }
+          var lb = m.e - m.a0 > Math.PI ? 1 : 0;
+          d += 'L' + xy(m.r1, m.a0) + 'A' + m.r1 + ' ' + m.r1 + ' 0 ' + lb + ' 1 ' + xy(m.r1, m.e);
+        })(n);
+        edges.push('<path class="bedge" style="--bc:' + esc(bcolor(p)) + '" d="' + d + 'Z"/>');
+      }
+    }
+    function spread(n, g, a0, a1, pbr) {
+      var sum = 0, a = a0;
+      n.kids.forEach(function (k) { sum += k.a; });
+      n.kids.forEach(function (k) {
+        var b = a + (a1 - a0) * k.a / sum;
+        slice(k, g + 1, a, b, pbr);
+        a = b;
+      });
+    }
+    // Use the whole budget unless that would stretch a handful of people absurdly.
+    var whole = Math.min(budget, Math.max(used, Math.PI / 2));
+    spread(root, 0, mid - whole / 2, mid + whole / 2, P[focus].bm ? 0 : P[focus].br);
+    return whole;
+  }
+  // Ancestors are not a branch of their own, so they get no outlines.
+  var taken = fan(above, both ? Math.PI : FULL, -Math.PI / 2, false);
+  fan(below, FULL - taken, both ? Math.PI / 2 : -Math.PI / 2, true);
+
+  out.push(edges.join(''));
+  var p = P[focus];
+  out.push('<g class="node focus ' + pcls(p) + '"' + pstyle(p) + ' data-i="' + focus + '"><title>' + esc(dn(p)) +
+    '</title><circle class="seg" r="' + (R0 - 6) + '"/>' +
+    (sex(p) ? '<circle class="sx ' + sex(p) + '" r="' + (R0 - 11) + '"/>' : '') + '<text class="nm" y="-2" text-anchor="middle">' +
+    esc(trunc(dn(p), 17)) + '</text><text class="yr" y="15" text-anchor="middle">' + esc(life(p)) + '</text></g>');
+  bounds = { x0: -rmax, y0: -rmax, x1: rmax, y1: rmax };
+  focusAt = [0, 0];
+  return out;
+}
+
+function layout() {
+  boxes = []; lines = [];
+  mini = { lines: [], boxes: [], slices: [] };
+  $('vp').innerHTML = (view === 'f' ? layoutFan() : layoutChart()).join('');
+  drawMap();
+}
+
+// Opens or closes the branch below a person. The person stays where it is
+// on screen, the rest of the chart moves.
+function toggleBranch(i, open) {
+  function at() {
+    var hz = view === 'h', o = boxes.filter(function (b) { return b.i === i && b.f.tg; })[0];
+    return o ? [hz ? o.g : o.s, hz ? o.s : o.g] : null;
+  }
+  var before = at();
+  branch.set(i, open);
+  layout();
+  var after = at();
+  if (before && after) { tx += (before[0] - after[0]) * k; ty += (before[1] - after[1]) * k; }
+  apply();
+}
+
+/* ---------- overview map ---------- */
+var mapT = null, mapOn = true;
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function drawMap() {
+  var m = $('map');
+  if (m.hidden || !bounds || !isFinite(bounds.x0)) { mapT = null; return; }
+  var c = $('mapc'), w = m.clientWidth, h = m.clientHeight, dpr = window.devicePixelRatio || 1, pad = 8;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  var bw = Math.max(1, bounds.x1 - bounds.x0), bh = Math.max(1, bounds.y1 - bounds.y0);
+  // Charts are stretched to fill the map: a tree that is a hundred times
+  // wider than high would otherwise be a hairline. The fan keeps its shape.
+  var sx = Math.min(0.35, (w - 2 * pad) / bw), sy = Math.min(0.35, (h - 2 * pad) / bh);
+  if (view === 'f') sx = sy = Math.min(sx, sy);
+  var ox = (w - bw * sx) / 2 - bounds.x0 * sx, oy = (h - bh * sy) / 2 - bounds.y0 * sy;
+  mapT = { sx: sx, sy: sy, ox: ox, oy: oy, w: w, h: h };
+
+  var ctx = c.getContext('2d'), mat = new DOMMatrix([sx, 0, 0, sy, ox, oy]);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  var col = { m: cssVar('--m-bd'), f: cssVar('--f-bd'), u: cssVar('--u-bd'), l: cssVar('--l-bd') };
+  var bg = { m: cssVar('--m-bg'), f: cssVar('--f-bg'), u: cssVar('--u-bg'), l: cssVar('--l-bg') };
+  if (mini.lines.length) {
+    var all = new Path2D();
+    all.addPath(new Path2D(mini.lines.join('')), mat);
+    ctx.strokeStyle = cssVar('--line'); ctx.globalAlpha = 0.45; ctx.lineWidth = 0.6;
+    ctx.stroke(all);
+    ctx.globalAlpha = 1;
+  }
+  mini.slices.forEach(function (sl) {
+    var q = new Path2D();
+    q.addPath(new Path2D(sl.d), mat);
+    ctx.fillStyle = sl.bc && !sl.bm ? sl.bc : bg[sl.c];
+    ctx.globalAlpha = sl.bc && !sl.bm ? 0.55 : 1; ctx.fill(q); ctx.globalAlpha = 1;
+    ctx.strokeStyle = sl.bc || col[sl.c]; ctx.lineWidth = 0.4; ctx.stroke(q);
+  });
+  var foc = null;
+  mini.boxes.forEach(function (b) {
+    if (b.focus) foc = b;
+    ctx.fillStyle = b.bc || col[b.c];
+    ctx.fillRect(ox + b.x * sx, oy + b.y * sy, Math.max(1.2, b.w * sx), Math.max(1.2, b.h * sy));
+  });
+  ctx.fillStyle = cssVar('--accent');
+  if (foc) {
+    var fw = Math.max(6, foc.w * sx), fh = Math.max(6, foc.h * sy);
+    ctx.fillRect(ox + (foc.x + foc.w / 2) * sx - fw / 2, oy + (foc.y + foc.h / 2) * sy - fh / 2, fw, fh);
+  } else if (view === 'f') {
+    ctx.beginPath(); ctx.arc(ox, oy, 4, 0, 2 * Math.PI); ctx.fill();
+  }
+  updateMapView();
+}
+// Marks the part of the chart that is currently on screen.
+function updateMapView() {
+  if (!mapT) return;
+  var r = svg.getBoundingClientRect(), t = mapT, v = $('mapv').style;
+  var x0 = Math.max(0, t.ox - tx / k * t.sx), y0 = Math.max(0, t.oy - ty / k * t.sy);
+  var x1 = Math.min(t.w, t.ox + (r.width - tx) / k * t.sx), y1 = Math.min(t.h, t.oy + (r.height - ty) / k * t.sy);
+  var w = Math.max(6, x1 - x0), h = Math.max(6, y1 - y0);
+  v.left = Math.min(x0, t.w - w) + 'px'; v.top = Math.min(y0, t.h - h) + 'px';
+  v.width = w + 'px'; v.height = h + 'px';
+}
+function saveMap() {
+  try {
+    localStorage.setItem('gedcom2html.map', JSON.stringify({ on: mapOn, w: $('map').offsetWidth, h: $('map').offsetHeight }));
+  } catch (e) { /* storage unavailable */ }
+}
+function sizeMap(w, h) {
+  var st = $('stage');
+  $('map').style.width = Math.max(120, Math.min(w, st.clientWidth - 20)) + 'px';
+  $('map').style.height = Math.max(80, Math.min(h, st.clientHeight - 20)) + 'px';
+}
+function showMap(on) {
+  mapOn = on;
+  $('map').hidden = !on; $('mapb').hidden = on;
+  if (on) { sizeMap($('map').offsetWidth, $('map').offsetHeight); drawMap(); }
+}
+(function () {
+  var m = $('map'), drag = null, size = null;
+  function go(e) {
+    if (!mapT) return;
+    var r = m.getBoundingClientRect();
+    centerOn((e.clientX - r.left - mapT.ox) / mapT.sx, (e.clientY - r.top - mapT.oy) / mapT.sy);
+  }
+  m.addEventListener('pointerdown', function (e) {
+    if (e.button || e.target.closest('#mapx')) return;
+    e.preventDefault();
+    try { m.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+    if (e.target.closest('#mapr')) {
+      size = { x: e.clientX, y: e.clientY, w: m.offsetWidth, h: m.offsetHeight };
+    } else { drag = true; go(e); }
+  });
+  m.addEventListener('pointermove', function (e) {
+    if (size) {
+      // the map is anchored at the bottom right, so it grows to the top left
+      sizeMap(size.w + size.x - e.clientX, size.h + size.y - e.clientY);
+      drawMap();
+    } else if (drag) go(e);
+  });
+  function end() { if (size) saveMap(); drag = size = null; }
+  m.addEventListener('pointerup', end);
+  m.addEventListener('pointercancel', end);
+  $('mapx').onclick = function () { showMap(false); saveMap(); };
+  $('mapb').onclick = function () { showMap(true); saveMap(); };
+  window.addEventListener('resize', function () {
+    if (mapOn) sizeMap(m.offsetWidth, m.offsetHeight);
+    drawMap();
+  });
+})();
+
+/* ---------- pan & zoom ---------- */
+var svg = $('svg'), vp = $('vp'), tx = 0, ty = 0, k = 1;
+function apply() {
+  vp.setAttribute('transform', 'translate(' + tx + ',' + ty + ') scale(' + k + ')');
+  updateMapView();
+}
+function centerOn(x, y) {
+  var r = svg.getBoundingClientRect();
+  tx = r.width / 2 - x * k; ty = r.height / 2 - y * k; apply();
+}
+function zoomAt(f, cx, cy) {
+  var nk = Math.min(3, Math.max(minScale(), k * f));
+  tx = cx - (cx - tx) * nk / k; ty = cy - (cy - ty) * nk / k; k = nk; apply();
+}
+function zoomCenter(f) { var r = svg.getBoundingClientRect(); zoomAt(f, r.width / 2, r.height / 2); }
+function fitScale() {
+  var r = svg.getBoundingClientRect(), pad = 30;
+  return Math.min(1, (r.width - 2 * pad) / (bounds.x1 - bounds.x0), (r.height - 2 * pad) / (bounds.y1 - bounds.y0));
+}
+// Zooming out stops at 3 % or, for a larger chart, where all of it fits.
+function minScale() {
+  return bounds && isFinite(bounds.x0) ? Math.max(1e-4, Math.min(0.03, fitScale())) : 0.03;
+}
+function fit() {
+  if (!bounds || !isFinite(bounds.x0)) return;
+  k = Math.max(1e-4, fitScale());
+  centerOn((bounds.x0 + bounds.x1) / 2, (bounds.y0 + bounds.y1) / 2);
+}
+// Show the whole chart when it stays readable, otherwise the focused person.
+function frame() {
+  if (view === 'f' || fitScale() >= 0.5) { fit(); return; }
+  if (view === 'h') {
+    // the tree grows to the right and downwards from the focused person
+    var r = svg.getBoundingClientRect();
+    k = 1; tx = r.width * 0.3 - focusAt[0]; ty = r.height * 0.3 - focusAt[1]; apply();
+    return;
+  }
+  k = 0.75;
+  centerOn(focusAt[0], focusAt[1]);
+}
+$('zin').onclick = function () { zoomCenter(1.3); };
+$('zout').onclick = function () { zoomCenter(1 / 1.3); };
+$('fit').onclick = fit;
+svg.addEventListener('wheel', function (e) {
+  e.preventDefault();
+  var r = svg.getBoundingClientRect();
+  zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+
+var ptrs = new Map(), moved = 0, pinch = 0;
+svg.addEventListener('pointerdown', function (e) {
+  if (e.button) return;
+  try { svg.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 1) moved = 0;
+  pinch = 0;
+  svg.classList.add('drag');
+});
+svg.addEventListener('pointermove', function (e) {
+  var p = ptrs.get(e.pointerId);
+  if (!p) return;
+  var dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (ptrs.size === 1) {
+    moved += Math.abs(dx) + Math.abs(dy);
+    tx += dx; ty += dy; apply();
+  } else if (ptrs.size === 2) {
+    var a = Array.from(ptrs.values()), r = svg.getBoundingClientRect();
+    var dist = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+    if (pinch) zoomAt(dist / pinch, (a[0].x + a[1].x) / 2 - r.left, (a[0].y + a[1].y) / 2 - r.top);
+    pinch = dist; moved = 99;
+  }
+});
+function release(e) {
+  if (!ptrs.delete(e.pointerId)) return;
+  pinch = 0;
+  if (!ptrs.size) svg.classList.remove('drag');
+  if (e.type === 'pointerup' && !ptrs.size && moved < 6) {
+    var el = document.elementFromPoint(e.clientX, e.clientY);
+    var tg = el && el.closest ? el.closest('.tg') : null;
+    if (tg) { toggleBranch(+tg.dataset.tg, tg.dataset.open !== '1'); return; }
+    var node = el && el.closest ? el.closest('.node') : null;
+    if (node) location.hash = href(+node.dataset.i);
+  }
+}
+svg.addEventListener('pointerup', release);
+svg.addEventListener('pointercancel', release);
+
+/* ---------- details ---------- */
+function link(i) {
+  var p = P[i], l = life(p);
+  return '<a href="' + href(i) + '">' + esc(dn(p)) + '</a>' + (l ? ' <span class="yr">' + esc(l) + '</span>' : '');
+}
+// The groups from the top down to group n, each linking to its founder.
+function chain(n) {
+  var out = [];
+  for (; n; n = BR[n - 1].parent || 0) {
+    var r = BR[n - 1].root;
+    out.unshift(r != null ? '<a href="' + href(r) + '">' + esc(gname(n)) + '</a>' : esc(gname(n)));
+  }
+  return out.join(' · ');
+}
+function fact(label, date, place) {
+  if (!date && !place) return '';
+  var v = [fmtDate(date), place].filter(Boolean).map(esc).join('<br>');
+  return '<dt>' + label + '</dt><dd>' + v + '</dd>';
+}
+function people(list) {
+  return '<ul>' + list.map(function (i) { return '<li>' + link(i) + '</li>'; }).join('') + '</ul>';
+}
+// Children of either parent from another partnership.
+function halfSiblings(i) {
+  var own = P[i].fc || [], full = new Set([i]), out = [];
+  own.forEach(function (fi) { F[fi].c.forEach(function (c) { full.add(c); }); });
+  own.forEach(function (fi) {
+    [F[fi].h, F[fi].w].forEach(function (par) {
+      if (par < 0) return;
+      (P[par].fs || []).forEach(function (fj) {
+        F[fj].c.forEach(function (c) {
+          if (!full.has(c)) { full.add(c); out.push(c); }
+        });
+      });
+    });
+  });
+  return out;
+}
+function renderInfo() {
+  var p = P[focus], h = '<h2>' + esc(dn(p)) + '</h2>';
+  if (p.l) {
+    h += '<p class="muted">' + T.livingNote + '</p>';
+  } else {
+    var dl = '';
+    if (p.id) dl += '<dt>' + T.ref + '</dt><dd>' + esc(p.id) + '</dd>';
+    if (p.x) dl += '<dt>' + T.sex + '</dt><dd>' + (p.x === 'M' ? T.male : T.female) + '</dd>';
+    dl += fact(T.born, p.b, p.bp) + fact(T.chr, p.c, p.cp);
+    dl += (p.d || p.dp) ? fact(T.died, p.d, p.dp) : (p.dd ? '<dt>' + T.died + '</dt><dd>' + T.yes + '</dd>' : '');
+    dl += fact(T.buried, p.u, p.up);
+    if (p.o) dl += '<dt>' + T.occupation + '</dt><dd>' + esc(p.o) + '</dd>';
+    if (dl) h += '<dl>' + dl + '</dl>';
+  }
+  if (bcolor(p)) {
+    h += '<dl><dt>' + T.branch + '</dt><dd><i class="sw" style="background:' + esc(bcolor(p)) + '"></i>' +
+      chain(p.br) + (p.bm ? ' <span class="muted">(' + T.marriedIn + ')</span>' : '') + '</dd>';
+    if (p.br2 && BR[p.br2 - 1]) {
+      h += '<dt>' + T.also + '</dt><dd><i class="sw" style="background:' + esc(BR[p.br2 - 1].color) + '"></i>' +
+        chain(p.br2) + '</dd>';
+    }
+    h += '</dl>';
+  }
+  (p.fc || []).forEach(function (fi) {
+    var f = F[fi], par = [f.h, f.w].filter(function (i) { return i >= 0; });
+    var sib = f.c.filter(function (i) { return i !== focus; });
+    if (par.length) h += '<h3>' + T.parents + '</h3>' + people(par);
+    if (sib.length) h += '<h3>' + T.siblings + '</h3>' + people(sib);
+  });
+  var half = halfSiblings(focus);
+  if (half.length) h += '<h3>' + T.halfSiblings + '</h3>' + people(half);
+  (p.fs || []).forEach(function (fi) {
+    var f = F[fi], sp = f.h === focus ? f.w : f.h;
+    h += '<h3>' + T.family + '</h3><dl>';
+    if (sp >= 0) h += '<dt>' + T.partner + '</dt><dd>' + link(sp) + '</dd>';
+    h += fact(T.married, f.m, f.mp);
+    h += f.dv ? fact(T.divorced, f.dv, '') : (f.dvd ? '<dt>' + T.divorced + '</dt><dd>' + T.yes + '</dd>' : '');
+    h += '</dl>';
+    if (f.c.length) h += '<div class="muted">' + T.children + '</div>' + people(f.c);
+  });
+  if (p.nt) h += '<h3>' + T.notes + '</h3><p class="notes">' + esc(p.nt) + '</p>';
+  $('info').innerHTML = h;
+  $('info').scrollTop = 0;
+}
+
+/* ---------- people index ---------- */
+var order = [], keys = [];
+P.forEach(function (p, i) {
+  if (p.l) return;
+  keys[i] = norm(p.n) + ' ' + (p.by || '') + ' ' + (p.dy || '');
+  order.push(i);
+});
+var sortKeys = P.map(function (p) { return norm((p.s || '\uffff') + ' ' + (p.g || '') + ' ' + (p.n || '')); });
+order.sort(function (a, b) {
+  return sortKeys[a] < sortKeys[b] ? -1 : sortKeys[a] > sortKeys[b] ? 1 : (P[a].by || 0) - (P[b].by || 0);
+});
+var LIMIT = 300;
+function renderList() {
+  var words = norm($('q').value).split(/\s+/).filter(Boolean);
+  var hits = !words.length ? order : order.filter(function (i) {
+    return words.every(function (w) { return keys[i].indexOf(w) >= 0; });
+  });
+  var shown = hits.slice(0, LIMIT);
+  $('count').textContent = hits.length + ' ' + T.of + ' ' + order.length + ' ' + T.persons +
+    (hits.length > LIMIT ? ' — ' + T.refine : '');
+  $('list').innerHTML = shown.map(function (i) {
+    var p = P[i], nm = p.s ? p.s + (p.g ? ', ' + p.g : '') : dn(p), l = life(p);
+    return '<li><a href="' + href(i) + '">' + esc(nm) + '</a>' + (l ? ' <span class="yr">' + esc(l) + '</span>' : '') + '</li>';
+  }).join('');
+}
+function tab(name) {
+  var info = name === 'info';
+  $('info').hidden = !info; $('people').hidden = info;
+  $('tab-info').setAttribute('aria-selected', String(info));
+  $('tab-people').setAttribute('aria-selected', String(!info));
+}
+$('tab-info').onclick = function () { tab('info'); };
+$('tab-people').onclick = function () { tab('people'); };
+$('q').addEventListener('input', function () { renderList(); tab('people'); });
+$('q').addEventListener('focus', function () { if ($('q').value) tab('people'); });
+$('menu').onclick = function () {
+  var open = $('side').classList.toggle('open');
+  $('menu').setAttribute('aria-expanded', String(open));
+};
+$('side').addEventListener('click', function (e) {
+  if (e.target.closest && e.target.closest('a')) {
+    $('side').classList.remove('open');
+    $('menu').setAttribute('aria-expanded', 'false');
+  }
+});
+
+/* ---------- navigation ---------- */
+// The first person shown, when the page loads, gets the whole chart in view.
+var loaded = false;
+function show(i) {
+  focus = i;
+  branch.clear();
+  layout();
+  renderInfo();
+  tab('info');
+  if (loaded) frame(); else fit();
+  loaded = true;
+  document.title = dn(P[i]) + ' – ' + document.querySelector('h1').textContent;
+}
+function fromHash() {
+  var h = location.hash.slice(1), i;
+  try { h = decodeURIComponent(h); } catch (e) { /* keep raw */ }
+  i = idIdx.get(h);
+  if (i === undefined && /^~\d+$/.test(h)) i = +h.slice(1);
+  if (i === undefined || !P[i]) i = D.root;
+  show(i);
+}
+function regen() {
+  maxAnc = +$('anc').value; maxDesc = +$('desc').value;
+  branch.clear();
+  layout();
+  fit();
+}
+$('anc').onchange = regen;
+$('desc').onchange = regen;
+$('view').onchange = function () {
+  setView($('view').value);
+  try { localStorage.setItem('gedcom2html.view', view); } catch (e) { /* storage unavailable */ }
+  regen();
+};
+
+// The view chosen in the browser wins over the one chosen when the page
+// was generated.
+var saved = D.view || 'v';
+try { saved = localStorage.getItem('gedcom2html.view') || saved; } catch (e) { /* storage unavailable */ }
+setView(saved);
+$('view').value = view;
+(function () {
+  var st = null;
+  try { st = JSON.parse(localStorage.getItem('gedcom2html.map')); } catch (e) { /* storage unavailable */ }
+  if (st && st.w && st.h) sizeMap(st.w, st.h);
+  // on a small screen the map starts hidden
+  mapOn = st ? st.on !== false : $('stage').clientWidth >= 700;
+  $('map').hidden = !mapOn; $('mapb').hidden = mapOn;
+  $('mapx').setAttribute('aria-label', T.hideMap);
+  $('mapr').title = T.resizeMap;
+})();
+
+if (!P.length || D.root < 0 || !P[D.root]) {
+  var em = document.createElement('div');
+  em.id = 'empty'; em.textContent = T.empty;
+  $('stage').appendChild(em);
+  tab('info');
+} else {
+  renderList();
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# Release configuration for GoReleaser (https://goreleaser.com).
+# Try it locally without publishing: goreleaser release --snapshot --clean
+version: 2
+
+project_name: gedcom2html
+
+builds:
+  - id: gedcom2html
+    main: .
+    binary: gedcom2html
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Tag }}
+    # reproducible builds: file times from the commit, not the build machine
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Tag }}_{{ .Os }}_{{ .Arch }}"
+    wrap_in_directory: true
+    files:
+      - README.md
+      - LICENSE
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^ci:"
+
+release:
+  name_template: "gedcom2html {{ .Tag }}"

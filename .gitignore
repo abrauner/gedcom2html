@@ -1,0 +1,22 @@
+# build output
+/gedcom2html
+/gensample
+
+# generated pages and private GEDCOM files: never commit real family data
+*.html
+!internal/render/template.html
+/*.ged
+
+# GoReleaser output
+/dist/
+
+# test output
+coverage.out
+*.test
+
+# local tools and editors
+.DS_Store
+.claude/
+.playwright-mcp/
+.remember/
+.superpowers/

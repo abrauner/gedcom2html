@@ -1,0 +1,11 @@
+# Keeps the pinned GitHub Actions up to date. The Go code has no
+# third-party modules, so there is nothing else to update.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
