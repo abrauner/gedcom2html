@@ -34,7 +34,7 @@ Pipeline in `main.go` `run()` (takes args, log writer and current year so it is 
 
 `internal/sample` generates deterministic synthetic GEDCOM (seeded) used by tests and `cmd/gensample`. `testdata/sample.ged` is a hand-written fixture used by `main_test.go` and `render_test.go`.
 
-Flag validation and branch resolution (`-branch`, `-branches-of`) happen in `main.go` against the already privacy-filtered tree, so branch roots must be published people. Living founders stay as placeholders carrying only `Person.Line`; `-no-lines` clears `Line` before filtering.
+Flags: defined in `defineFlags` (`main.go`), documented for `-h` in `helpSections` (`usage.go`), listed in the README "Flags" section; `TestHelpListsEveryFlagOnce` and `TestReadmeMatchesHelp` keep the three in line. `run(args, stdout, log, year)`: help and version go to stdout, everything else to log. Flag validation and branch resolution (`-branch`, `-branches-of`) happen in `main.go` against the already privacy-filtered tree, so branch roots must be published people. Living founders stay as placeholders carrying only `Person.Line`; `-no-lines` clears `Line` before filtering.
 
 ## Specs and planning
 

@@ -23,6 +23,8 @@ reader trips over, and pull requests are all welcome.
   invented people and places. If you report a bug with a real GEDCOM file,
   reduce it to the smallest anonymised excerpt that still shows the problem.
 - **Keep the README in sync** when you add or change flags or page features.
+  A new flag needs an entry in `usage.go` and a row in the README "Flags"
+  section; tests check both.
 - Code is formatted with `gofmt`, passes `go vet ./...`, and comes with tests
   (`go test ./...`).
 

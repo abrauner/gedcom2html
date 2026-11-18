@@ -4,6 +4,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -20,13 +21,14 @@ import (
 )
 
 func main() {
-	if err := run(os.Args[1:], os.Stderr, time.Now().Year()); err != nil {
-		if err != flag.ErrHelp {
-			fmt.Fprintln(os.Stderr, "gedcom2html:", err)
-		}
+	if err := run(os.Args[1:], os.Stdout, os.Stderr, time.Now().Year()); err != nil {
+		fmt.Fprintln(os.Stderr, "gedcom2html:", err)
 		os.Exit(1)
 	}
 }
+
+// usageError adds the pointer to the help to an error in the command line.
+func usageError(err error) error { return fmt.Errorf("%w\n%s", err, helpHint) }
 
 // safeMaxAge is the lowest -max-age that does not trigger a warning:
 // below it, people that old may well still be alive.
@@ -72,9 +74,23 @@ func (g *generations) Set(v string) error {
 	}
 	n, err := strconv.Atoi(v)
 	if err != nil || n < 0 || n > render.MaxGenerations {
-		return fmt.Errorf("use 0 to %d or all", render.MaxGenerations)
+		return fmt.Errorf("use a number of generations up to %d, or all", render.MaxGenerations)
 	}
 	*g = generations(n)
+	return nil
+}
+
+// years is the -max-age flag: a positive number of years.
+type years int
+
+func (y *years) String() string { return strconv.Itoa(int(*y)) }
+
+func (y *years) Set(v string) error {
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 1 {
+		return fmt.Errorf("use a whole number of years, at least 1")
+	}
+	*y = years(n)
 	return nil
 }
 
@@ -95,7 +111,7 @@ func (r *reach) Set(v string) error {
 	}
 	n, err := strconv.Atoi(v)
 	if err != nil || n < 1 {
-		return fmt.Errorf("use a number from 1 or all")
+		return fmt.Errorf("use a number of families, 1 or more, or all")
 	}
 	*r = reach(n)
 	return nil
@@ -109,7 +125,7 @@ func branches(t *tree.Tree, single, of list, log io.Writer) ([]render.Branch, er
 	for _, spec := range single {
 		id, color, _ := strings.Cut(spec, "=")
 		if color != "" && !render.ValidColor(color) {
-			return nil, fmt.Errorf("-branch %s: %q is not a colour (use #rrggbb or a CSS colour name)", spec, color)
+			return nil, usageError(fmt.Errorf("-branch %s: %q is not a colour (use #rgb, #rrggbb or a CSS colour name)", spec, color))
 		}
 		p := t.PersonByID(id)
 		if p == nil {
@@ -157,77 +173,103 @@ func logGroups(log io.Writer, groups []render.Branch) {
 	}
 }
 
-func run(args []string, log io.Writer, currentYear int) error {
+// options holds the values of all command-line flags.
+type options struct {
+	out, living, root, title, lang, view string
+	deceasedOnly, noNotes, showVersion   bool
+	noLines                              bool
+	maxAge                               years
+	maskReach                            reach
+	anc, desc                            generations
+	branch, branchesOf                   list
+}
+
+// defineFlags defines all flags with their defaults on fs. Their help
+// texts are in usage.go.
+func defineFlags(fs *flag.FlagSet) *options {
+	o := &options{maxAge: 110, maskReach: tree.DefaultMaskReach, anc: 4, desc: 3}
+	fs.StringVar(&o.out, "o", "", "output file")
+	fs.StringVar(&o.title, "title", "", "page title")
+	fs.StringVar(&o.lang, "lang", "en", "page language")
+	fs.BoolVar(&o.deceasedOnly, "deceased-only", false, "publish only presumably dead people")
+	fs.StringVar(&o.living, "living", "hide", "hide or mask living people")
+	fs.Var(&o.maskReach, "mask-reach", "families shown as placeholders")
+	fs.Var(&o.maxAge, "max-age", "age that counts as deceased")
+	fs.BoolVar(&o.noNotes, "no-notes", false, "leave out notes")
+	fs.StringVar(&o.root, "root", "", "person shown first")
+	fs.StringVar(&o.view, "view", "top-down", "view shown first")
+	fs.Var(&o.anc, "ancestors", "generations of ancestors")
+	fs.Var(&o.desc, "descendants", "generations of descendants")
+	fs.Var(&o.branch, "branch", "colour a branch")
+	fs.Var(&o.branchesOf, "branches-of", "colour the branches of the children")
+	fs.BoolVar(&o.noLines, "no-lines", false, "ignore founder facts")
+	fs.BoolVar(&o.showVersion, "version", false, "print the version")
+	return o
+}
+
+// run is the whole program: it parses args, writes help and version to
+// stdout, log messages and warnings to log, and returns any error. The
+// current year is a parameter so that tests do not depend on the clock.
+func run(args []string, stdout, log io.Writer, currentYear int) error {
 	fs := flag.NewFlagSet("gedcom2html", flag.ContinueOnError)
-	fs.SetOutput(log)
-	var (
-		out          = fs.String("o", "", "output `file` (default: input name with .html)")
-		deceasedOnly = fs.Bool("deceased-only", false, "only publish people who are presumably dead (privacy of living people)")
-		living       = fs.String("living", "hide", "with -deceased-only: `mode` for living people: hide (remove them) or mask (anonymous placeholders)")
-		maxAge       = fs.Int("max-age", 110, "with -deceased-only: people born at least this many `years` ago count as deceased")
-		root         = fs.String("root", "", "GEDCOM `id` of the person shown first, e.g. I42")
-		title        = fs.String("title", "", "page title")
-		lang         = fs.String("lang", "en", "user interface `language`: en or de")
-		view         = fs.String("view", "top-down", "`view` the page starts with: top-down, left-right or fan (a view chosen in the browser is remembered and wins)")
-		noNotes      = fs.Bool("no-notes", false, "leave out notes (free text may mention living people)")
-		showVersion  = fs.Bool("version", false, "print the version and exit")
-		noLines      = fs.Bool("no-lines", false, "ignore founder facts (FACT/EVEN with TYPE Stammeltern or Progenitors) that define family lines and houses")
-	)
-	maskReach := reach(tree.DefaultMaskReach)
-	fs.Var(&maskReach, "mask-reach", "with -living mask: show living people as placeholders up to `n|all` families away from a deceased relative:\n"+
-		"1 = only living people in a family with a deceased person (children, partner, parents),\n"+
-		"2 = also their own partners and children, or the parents of a living in-law,\n"+
-		"3, 4, … = one more family each,\n"+
-		"all = everybody connected to a deceased person")
-	anc, desc := generations(4), generations(3)
-	fs.Var(&anc, "ancestors", "generations of ancestors shown at first: `n` from 0 (none) to 10, or all")
-	fs.Var(&desc, "descendants", "generations of descendants shown at first: `n` from 1 to 10, or all")
-	var branch, branchesOf list
-	fs.Var(&branch, "branch", "colour the descendants of a person: `id[=colour]`, e.g. I4=#d1495b or I4=teal; on a founder only sets the colour of that line or house; may be repeated")
-	fs.Var(&branchesOf, "branches-of", "give each child of the person with this `id` who has descendants a branch of its own colour; may be repeated")
-	fs.Usage = func() {
-		fmt.Fprintln(log, "Usage: gedcom2html [flags] family.ged")
-		fmt.Fprintln(log, "\nConverts a GEDCOM file into one self-contained HTML page with an interactive family tree.\n\nFlags:")
-		fs.PrintDefaults()
-	}
+	// The help and its texts live in usage.go; the flag package prints nothing.
+	fs.SetOutput(io.Discard)
+	fs.Usage = func() {}
+	o := defineFlags(fs)
 	if err := fs.Parse(args); err != nil {
-		return err
+		if errors.Is(err, flag.ErrHelp) {
+			printHelp(stdout, fs)
+			return nil
+		}
+		return usageError(err)
 	}
-	if *showVersion {
-		fmt.Fprintln(log, "gedcom2html", appVersion())
+	if o.showVersion {
+		fmt.Fprintln(stdout, "gedcom2html", appVersion())
 		return nil
 	}
-	if fs.NArg() != 1 {
-		fs.Usage()
-		return fmt.Errorf("expected exactly one GEDCOM file, got %d arguments", fs.NArg())
+	if fs.NArg() == 0 {
+		printHelp(log, fs)
+		return fmt.Errorf("no GEDCOM file given")
 	}
-	if *lang != "en" && *lang != "de" {
-		return fmt.Errorf("unsupported -lang %q (use en or de)", *lang)
+	if fs.NArg() > 1 {
+		return usageError(fmt.Errorf("expected exactly one GEDCOM file, got %d arguments (flags must come before the file)", fs.NArg()))
 	}
-	if !render.ValidView(*view) {
-		return fmt.Errorf("unsupported -view %q (use top-down, left-right or fan)", *view)
+	if o.lang != "en" && o.lang != "de" {
+		return usageError(fmt.Errorf("unsupported -lang %q (use en or de)", o.lang))
+	}
+	if !render.ValidView(o.view) {
+		return usageError(fmt.Errorf("unsupported -view %q (use top-down, left-right or fan)", o.view))
 	}
 	mode := tree.HideLiving
-	switch *living {
+	switch o.living {
 	case "hide":
 	case "mask":
 		mode = tree.MaskLiving
 	default:
-		return fmt.Errorf("unsupported -living %q (use hide or mask)", *living)
+		return usageError(fmt.Errorf("unsupported -living %q (use hide or mask)", o.living))
 	}
-	if desc == 0 {
-		return fmt.Errorf("-descendants must be 1 to %d or all", render.MaxGenerations)
+	if o.desc == 0 {
+		return usageError(fmt.Errorf("-descendants must be 1 to %d or all", render.MaxGenerations))
 	}
-	reachSet := false
-	fs.Visit(func(f *flag.Flag) { reachSet = reachSet || f.Name == "mask-reach" })
-	if reachSet && (mode != tree.MaskLiving || !*deceasedOnly) {
-		return fmt.Errorf("-mask-reach only applies with -deceased-only -living mask")
+	set := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
+	if set["mask-reach"] && (mode != tree.MaskLiving || !o.deceasedOnly) {
+		return usageError(fmt.Errorf("-mask-reach only applies with -deceased-only -living mask"))
 	}
-	if *maxAge < 1 {
-		return fmt.Errorf("-max-age must be positive")
+	for _, spec := range o.branch {
+		if _, color, _ := strings.Cut(spec, "="); color != "" && !render.ValidColor(color) {
+			return usageError(fmt.Errorf("-branch %s: %q is not a colour (use #rgb, #rrggbb or a CSS colour name)", spec, color))
+		}
 	}
-	if *deceasedOnly && *maxAge < safeMaxAge {
-		fmt.Fprintf(log, "warning: -max-age %d is below %d years: people that old may still be alive and would be published\n", *maxAge, safeMaxAge)
+	if !o.deceasedOnly {
+		for _, name := range []string{"living", "max-age"} {
+			if set[name] {
+				fmt.Fprintf(log, "warning: -%s has no effect without -deceased-only\n", name)
+			}
+		}
+	}
+	if o.deceasedOnly && o.maxAge < safeMaxAge {
+		fmt.Fprintf(log, "warning: -max-age %d is below %d years: people that old may still be alive and would be published\n", o.maxAge, safeMaxAge)
 	}
 
 	in := fs.Arg(0)
@@ -240,41 +282,41 @@ func run(args []string, log io.Writer, currentYear int) error {
 	}
 	t := tree.Build(doc)
 	fmt.Fprintf(log, "read %d people and %d families (%s)\n", len(t.People), len(t.Families), doc.Encoding)
-	if *noLines {
+	if o.noLines {
 		// Also keeps the privacy filter from holding on to living founders.
 		for _, p := range t.People {
 			p.Line = ""
 		}
 	}
 
-	if *deceasedOnly {
+	if o.deceasedOnly {
 		var stats tree.PrivacyStats
-		t, stats = tree.FilterDeceased(t, tree.PrivacyOptions{CurrentYear: currentYear, MaxAge: *maxAge, Mode: mode, MaskReach: int(maskReach)})
+		t, stats = tree.FilterDeceased(t, tree.PrivacyOptions{CurrentYear: currentYear, MaxAge: int(o.maxAge), Mode: mode, MaskReach: int(o.maskReach)})
 		fmt.Fprintf(log, "privacy filter: %d deceased kept, %d living removed, %d living masked\n",
 			stats.Deceased, stats.Removed, stats.Masked)
 	}
-	if *root != "" && t.PersonByID(*root) == nil {
-		fmt.Fprintf(log, "warning: -root %s not found in the published tree, using default\n", *root)
+	if o.root != "" && t.PersonByID(o.root) == nil {
+		fmt.Fprintf(log, "warning: -root %s not found in the published tree, using default\n", o.root)
 	}
 
-	extra, err := branches(t, branch, branchesOf, log)
+	extra, err := branches(t, o.branch, o.branchesOf, log)
 	if err != nil {
 		return err
 	}
 	colored := render.Groups(t, extra)
 	logGroups(log, colored)
 
-	if *out == "" {
-		*out = strings.TrimSuffix(in, filepath.Ext(in)) + ".html"
+	if o.out == "" {
+		o.out = strings.TrimSuffix(in, filepath.Ext(in)) + ".html"
 	}
-	f, err := os.Create(*out)
+	f, err := os.Create(o.out)
 	if err != nil {
 		return err
 	}
 	w := bufio.NewWriter(f)
 	err = render.Render(w, t, render.Options{
-		Title: *title, Lang: *lang, RootID: *root, OmitNotes: *noNotes, DeceasedOnly: *deceasedOnly,
-		View: *view, Ancestors: int(anc), NoAncestors: anc == 0, Descendants: int(desc), Branches: colored,
+		Title: o.title, Lang: o.lang, RootID: o.root, OmitNotes: o.noNotes, DeceasedOnly: o.deceasedOnly,
+		View: o.view, Ancestors: int(o.anc), NoAncestors: o.anc == 0, Descendants: int(o.desc), Branches: colored,
 	})
 	if err == nil {
 		err = w.Flush()
@@ -285,6 +327,6 @@ func run(args []string, log io.Writer, currentYear int) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(log, "wrote %s\n", *out)
+	fmt.Fprintf(log, "wrote %s\n", o.out)
 	return nil
 }

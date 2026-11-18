@@ -32,7 +32,8 @@ family file or a page generated from one.
 
 | Path | Contents |
 | --- | --- |
-| `main.go` | CLI: flags, validation, the pipeline in `run()` |
+| `main.go` | CLI: flag definitions (`defineFlags`), validation, the pipeline in `run()` |
+| `usage.go` | Help text: flag documentation by section, defaults, examples |
 | `internal/gedcom` | Tolerant GEDCOM reader: encodings (`decode.go`) and line parser (`parse.go`) |
 | `internal/tree` | Family model (`model.go`), date helpers (`dates.go`), privacy filter (`privacy.go`) |
 | `internal/render` | Page data (`render.go`), family lines and colours (`groups.go`, `colors.go`), the page itself (`template.html`) |
@@ -42,11 +43,33 @@ family file or a page generated from one.
 | `.goreleaser.yaml`, `.github/workflows/` | Release configuration, CI and release workflows |
 | `openspec/` | Specifications (`specs/`) and archived feature changes (`changes/archive/`) |
 
+## Command-line flags
+
+A flag is documented in three places that tests keep together:
+
+1. `defineFlags` in `main.go` defines it with its default value.
+2. `helpSections` in `usage.go` puts it in a section of the help with a
+   placeholder (`-lang en|de`), an explanation and, only for computed
+   defaults, a default text. Fixed defaults are read from the definition.
+   `TestHelpListsEveryFlagOnce` fails when a defined flag is missing from the
+   help or listed twice.
+3. The README "Flags" section has one table row per flag under the same
+   section heading. `TestReadmeMatchesHelp` fails when a row, its section,
+   placeholder or default does not match the help; the README text itself
+   may say more than the help.
+
+`-h` prints the help to standard output and exits with status 0, unlike
+Go's default flag handling (standard error, status 1); the flag package's own
+output is switched off. Errors in the command
+line return an error ending in `Run "gedcom2html -h" for help.`; value
+errors name the allowed values. Flags that only work with `-deceased-only`
+print a warning without it.
+
 ## Pipeline
 
-`run(args, log, currentYear)` in `main.go` does everything and takes the log
-writer and the current year as parameters, so tests can call it without a
-clock or `os.Exit`.
+`run(args, stdout, log, currentYear)` in `main.go` does everything and takes
+the output writers and the current year as parameters, so tests can call it
+without a clock or `os.Exit`. Only help and version go to `stdout`.
 
 1. **Read** – `gedcom.ParseFile` detects the encoding (UTF-8, UTF-16 with or
    without BOM, ANSEL, Windows-1252), splits lines and builds a generic tree

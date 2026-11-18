@@ -42,26 +42,60 @@ gedcom2html -deceased-only -o public.html family.ged
 gedcom2html -deceased-only -living mask -lang de -view fan -root I1 family.ged
 ```
 
-Run `gedcom2html -h` for the list of flags.
+`gedcom2html -h` shows all flags with their defaults and a few examples.
+
+## Flags
+
+### Output
 
 | Flag | Meaning |
 | --- | --- |
-| `-o file` | Output file (default: input name with `.html`) |
-| `-deceased-only` | Publish only people who are presumably dead |
-| `-living hide\|mask` | With `-deceased-only`: remove living people (`hide`, default) or keep those who connect deceased relatives as anonymous placeholders (`mask`); see `-mask-reach` |
-| `-mask-reach n\|all` | With `-living mask`: how far from a deceased relative living people are still shown as placeholders, counted in families. `1`: only living people in a family with a deceased person; `2` (default): also their own partners and children, or the parents of a living in-law, so that a later marriage of a living person stays visible; each further step adds one family; `all`: everybody connected to a deceased person |
-| `-max-age years` | With `-deceased-only`: people born at least this long ago count as deceased (default 110; values below 100 print a warning) |
-| `-no-notes` | Leave out notes (free text may mention living people) |
-| `-root id` | GEDCOM id of the person shown first, e.g. `I42` |
-| `-title text` | Page title |
-| `-lang en\|de` | Language of the page |
-| `-ancestors n` | Generations of ancestors shown at first: 0 (none) to 10 or `all` (default 4) |
-| `-descendants n` | Generations of descendants shown at first: 1 to 10 or `all` (default 3) |
-| `-view top-down\|left-right\|fan` | View the page starts with (default `top-down`); a view chosen in the browser is remembered and takes precedence |
-| `-branches-of id` | Colour the tree by branch: every child of this person who has descendants starts a branch with its own colour. May be repeated |
-| `-branch id[=colour]` | Colour one person and all descendants, e.g. `-branch I4=#d1495b` or `-branch I4=teal`. On a founder (see below) it only sets the colour of that line or house, which beats the colour word; without a colour it changes nothing there. May be repeated |
-| `-no-lines` | Ignore the founder facts in the file; only `-branch` / `-branches-of` colour the tree |
+| `-o file` | File to write the page to (default: input name with `.html`) |
+| `-title text` | Title shown above the chart and in the browser tab (default: "Family Tree", with -lang de "Stammbaum") |
+| `-lang en\|de` | Language of the page: English or German. Names, places and family line names from the file are not translated (default: en) |
+
+### Privacy
+
+See [Privacy filter](#privacy-filter) for how living people are recognised.
+
+| Flag | Meaning |
+| --- | --- |
+| `-deceased-only` | Publish only people who are presumably dead: with a recorded death, burial or cremation, or born at least `-max-age` years ago; the birth year may also be inferred from marriages and children. Everybody else counts as living and is left out or masked, see `-living` |
+| `-living hide\|mask` | With `-deceased-only`: `hide` removes living people; `mask` keeps those who connect deceased relatives as empty "Living person" boxes, see `-mask-reach`. Without `-deceased-only` it has no effect and prints a warning (default: hide) |
+| `-mask-reach n\|all` | With `-deceased-only -living mask`: how far from a deceased relative living people are still shown as placeholders, counted in families. `1`: only living people in a family with a deceased person; `2`: also their own partners and children, or the parents of a living in-law, so that a later marriage of a living person stays visible; each further step adds one family; `all`: everybody connected to a deceased person. An error without `-deceased-only -living mask` (default: 2) |
+| `-max-age years` | With `-deceased-only`: people born at least this many years ago count as deceased. Values below 100 print a warning; without `-deceased-only` it has no effect and prints a warning (default: 110) |
+| `-no-notes` | Leave out all notes; they are free text and may mention living people |
+
+### What is shown first
+
+Visitors can change all of these on the page.
+
+| Flag | Meaning |
+| --- | --- |
+| `-root id` | GEDCOM id of the person shown first, e.g. `I42`; shown as "Reference" in the details of a person (default: first person with a family) |
+| `-view top-down\|left-right\|fan` | Chart shown first; left-right suits very wide generations. A view chosen in the browser is remembered and wins (default: top-down) |
+| `-ancestors n\|all` | Generations of ancestors shown first: 0 (none) to 10, or `all` (default: 4) |
+| `-descendants n\|all` | Generations of descendants shown first: 1 to 10, or `all` (default: 3) |
+
+### Colours and family lines
+
+See [Coloured branches](#coloured-branches) and [Family lines](#family-lines-from-the-gedcom).
+
+| Flag | Meaning |
+| --- | --- |
+| `-branch id[=colour]` | Colour a person and all descendants as a branch, e.g. `-branch I4=#d1495b` or `-branch I4=teal`; `colour` is `#rgb`, `#rrggbb` or a CSS colour name, without it a palette colour is used. On a founder of a family line it only sets the colour of that line or house, which beats the colour word; without a colour it changes nothing there. May be repeated |
+| `-branches-of id` | Give every child of this person who has descendants a branch of its own colour. May be repeated |
+| `-no-lines` | Ignore founder facts (`FACT` or `EVEN` with `TYPE` `Stammeltern` or `Progenitors`); only `-branch` / `-branches-of` colour the tree |
+
+### Other
+
+| Flag | Meaning |
+| --- | --- |
 | `-version` | Print the version and exit |
+| `-h` | Print the help with all flags and examples and exit (also `-help`) |
+
+Errors in the command line are reported with a pointer to `-h` and exit
+status 1; `-h` itself writes to standard output and exits with status 0.
 
 ## Coloured branches
 
