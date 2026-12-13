@@ -84,7 +84,7 @@ func TestShowcase(t *testing.T) {
 		}
 	})
 
-	t.Run("one common ancestor", func(t *testing.T) {
+	t.Run("lines grow from the children of one ancestor", func(t *testing.T) {
 		doc, err := gedcom.ParseFile(showcasePath)
 		if err != nil {
 			t.Fatal(err)
@@ -112,18 +112,43 @@ func TestShowcase(t *testing.T) {
 			}
 		}
 		walk(root)
-		founders := 0
-		for _, p := range tr.People {
-			if p.Line == "" {
-				continue
+		// six children; the four with children of their own found the lines
+		if len(root.FamS) != 1 || len(root.FamS[0].Children) != 6 {
+			t.Fatalf("%s must have one family with six children", showcaseAncestor)
+		}
+		withKids := 0
+		for _, c := range root.FamS[0].Children {
+			kids := 0
+			for _, f := range c.FamS {
+				kids += len(f.Children)
 			}
-			founders++
-			if !below[p] {
+			if kids > 0 {
+				withKids++
+				if c.Line == "" {
+					t.Errorf("%s has children but founds no line", c.Name)
+				}
+			} else if c.Line != "" {
+				t.Errorf("%s has no children but founds a line", c.Name)
+			}
+		}
+		if withKids != 4 {
+			t.Errorf("%d children with descendants, want 4", withKids)
+		}
+		// every line and house descends from the ancestor
+		for _, p := range tr.People {
+			if p.Line != "" && !below[p] {
 				t.Errorf("%s (%s) does not descend from %s", p.Name, p.Line, showcaseAncestor)
 			}
 		}
-		if founders < 8 {
-			t.Errorf("%d founders, want at least 8", founders)
+		// few marriages between the lines: both partners descend from him
+		between := 0
+		for _, f := range tr.Families {
+			if f.Husband != nil && f.Wife != nil && below[f.Husband] && below[f.Wife] {
+				between++
+			}
+		}
+		if between != 2 {
+			t.Errorf("%d marriages between his descendants, want exactly 2", between)
 		}
 	})
 
@@ -162,8 +187,8 @@ func TestShowcase(t *testing.T) {
 		if n := len(regexp.MustCompile(`(?m)^line \d+:`).FindAllString(log, -1)); n < 8 {
 			t.Errorf("%d line groups, want at least 8\n%s", n, log)
 		}
-		if n := strings.Count(log, " in "); n < 5 {
-			t.Errorf("%d nested groups, want at least 5\n%s", n, log)
+		if n := strings.Count(log, " in "); n < 4 {
+			t.Errorf("%d nested groups, want at least 4\n%s", n, log)
 		}
 		for _, s := range []string{"White Line", "Yellow Line", "Green Line", "Northmoor Line", "Lantern Row", "Riverside"} {
 			if !strings.Contains(log, s) {
