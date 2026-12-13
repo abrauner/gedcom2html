@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/abrauner/gedcom2html/internal/gedcom"
+	"github.com/abrauner/gedcom2html/internal/tree"
 )
 
 const showcasePath = "examples/showcase.ged"
@@ -27,6 +28,9 @@ var showcaseLiving = []string{
 // (Gordon), by the marriage date (Elsie) and by a child's birth (Nora).
 // All were born at least 130 years ago, so 2040 does not change this.
 var showcaseInferred = []string{"Gordon Ashford", "Elsie Holt", "Nora King"}
+
+// showcaseAncestor is the common ancestor of every line founder.
+const showcaseAncestor = "Gideon Ashford"
 
 // showcaseBranchName is a person who is not a founder, for -branch.
 const showcaseBranchName = "Dennis Ashford"
@@ -80,10 +84,53 @@ func TestShowcase(t *testing.T) {
 		}
 	})
 
+	t.Run("one common ancestor", func(t *testing.T) {
+		doc, err := gedcom.ParseFile(showcasePath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tr := tree.Build(doc)
+		var root *tree.Person
+		for _, p := range tr.People {
+			if p.Name == showcaseAncestor {
+				root = p
+			}
+		}
+		if root == nil {
+			t.Fatalf("%s not in the file", showcaseAncestor)
+		}
+		below := map[*tree.Person]bool{}
+		var walk func(p *tree.Person)
+		walk = func(p *tree.Person) {
+			for _, f := range p.FamS {
+				for _, c := range f.Children {
+					if !below[c] {
+						below[c] = true
+						walk(c)
+					}
+				}
+			}
+		}
+		walk(root)
+		founders := 0
+		for _, p := range tr.People {
+			if p.Line == "" {
+				continue
+			}
+			founders++
+			if !below[p] {
+				t.Errorf("%s (%s) does not descend from %s", p.Name, p.Line, showcaseAncestor)
+			}
+		}
+		if founders < 8 {
+			t.Errorf("%d founders, want at least 8", founders)
+		}
+	})
+
 	t.Run("size", func(t *testing.T) {
 		_, people, log := runShowcase(t, 2026)
-		if len(people) < 60 || len(people) > 80 {
-			t.Errorf("%d people, want 60..80", len(people))
+		if len(people) < 60 || len(people) > 100 {
+			t.Errorf("%d people, want 60..100", len(people))
 		}
 		if !strings.Contains(log, "families") {
 			t.Errorf("log = %q", log)

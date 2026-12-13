@@ -25,6 +25,7 @@
 2 TYPE Progenitors
 1 NOTE Built the first mill at Millbrook.
 2 CONT The family papers start with him.
+1 FAMC @F31@
 1 FAMS @F1@
 0 @I2@ INDI
 1 NAME Mary /Penrose/
@@ -131,6 +132,7 @@
 1 OCCU Tanner
 1 FACT Progenitors of the Yellow Line
 2 TYPE Progenitors
+1 FAMC @F32@
 1 FAMS @F3@
 1 FAMS @F4@
 0 @I10@ INDI
@@ -334,6 +336,7 @@
 1 OCCU Shipwright
 1 FACT Progenitors of the Northmoor Line
 2 TYPE Progenitors
+1 FAMC @F35@
 1 FAMS @F8@
 0 @I26@ INDI
 1 NAME Walter /Dunmore/
@@ -387,6 +390,7 @@
 1 OCCU Ferryman
 1 FACT Progenitors of the Green Line
 2 TYPE Progenitors
+1 FAMC @F34@
 1 FAMS @F10@
 0 @I30@ INDI
 1 NAME Henry /Calloway/
@@ -940,6 +944,133 @@
 2 DATE 2012
 2 PLAC Cobble Cross
 1 FAMC @F30@
+0 @I79@ INDI
+1 NAME Gideon /Ashford/
+2 GIVN Gideon
+2 SURN Ashford
+1 SEX M
+1 BIRT
+2 DATE 1702
+2 PLAC Millbrook, Eastshire
+1 DEAT
+2 DATE 1774
+2 PLAC Millbrook, Eastshire
+1 OCCU Farmer
+1 NOTE Farmed at Millbrook. All the family lines in this file go back to hi
+2 CONC m and Martha.
+1 FAMS @F31@
+0 @I80@ INDI
+1 NAME Martha /Whitlock/
+2 GIVN Martha
+2 SURN Whitlock
+1 SEX F
+1 BIRT
+2 DATE 1706
+2 PLAC Stonebridge, Eastshire
+1 DEAT
+2 DATE 1780
+2 PLAC Millbrook, Eastshire
+1 FAMS @F31@
+0 @I81@ INDI
+1 NAME Anne /Ashford/
+2 GIVN Anne
+2 SURN Ashford
+1 SEX F
+1 BIRT
+2 DATE 1744
+2 PLAC Millbrook, Eastshire
+1 DEAT
+2 DATE 1819
+2 PLAC Harrowgate
+1 FAMC @F31@
+1 FAMS @F32@
+0 @I82@ INDI
+1 NAME Hugh /Ashford/
+2 GIVN Hugh
+2 SURN Ashford
+1 SEX M
+1 BIRT
+2 DATE 1747
+2 PLAC Millbrook, Eastshire
+1 DEAT
+2 DATE 1821
+2 PLAC Little Wick
+1 OCCU Cooper
+1 FAMC @F31@
+1 FAMS @F33@
+0 @I83@ INDI
+1 NAME Edmund /Brightwell/
+2 GIVN Edmund
+2 SURN Brightwell
+1 SEX M
+1 BIRT
+2 DATE 1740
+2 PLAC Harrowgate
+1 DEAT
+2 DATE 1801
+2 PLAC Harrowgate
+1 FAMS @F32@
+0 @I84@ INDI
+1 NAME Bridget /Lane/
+2 GIVN Bridget
+2 SURN Lane
+1 SEX F
+1 BIRT
+2 DATE 1750
+1 DEAT
+2 DATE 1830
+1 FAMS @F33@
+0 @I85@ INDI
+1 NAME Hester /Ashford/
+2 GIVN Hester
+2 SURN Ashford
+1 SEX F
+1 BIRT
+2 DATE 1768
+2 PLAC Little Wick
+1 DEAT
+2 DATE 1840
+2 PLAC Greywater
+1 FAMC @F33@
+1 FAMS @F34@
+0 @I86@ INDI
+1 NAME Mary /Ashford/
+2 GIVN Mary
+2 SURN Ashford
+1 SEX F
+1 BIRT
+2 DATE 1772
+2 PLAC Little Wick
+1 DEAT
+2 DATE 1850
+2 PLAC Northmoor
+1 FAMC @F33@
+1 FAMS @F35@
+0 @I87@ INDI
+1 NAME John /Calloway/
+2 GIVN John
+2 SURN Calloway
+1 SEX M
+1 BIRT
+2 DATE 1765
+2 PLAC Greywater
+1 DEAT
+2 DATE 1830
+2 PLAC Greywater
+1 OCCU Ferryman
+1 FAMS @F34@
+0 @I88@ INDI
+1 NAME Edward /Dunmore/
+2 GIVN Edward
+2 SURN Dunmore
+1 SEX M
+1 BIRT
+2 DATE 1768
+2 PLAC Northmoor
+1 DEAT
+2 DATE 1840
+2 PLAC Northmoor
+1 FAMS @F35@
 0 @F1@ FAM
 1 HUSB @I1@
 1 WIFE @I2@
@@ -1171,6 +1302,44 @@
 2 PLAC Cobble Cross
 1 CHIL @I77@
 1 CHIL @I78@
+0 @F31@ FAM
+1 HUSB @I79@
+1 WIFE @I80@
+1 MARR
+2 DATE 1730
+2 PLAC Stonebridge, Eastshire
+1 CHIL @I1@
+1 CHIL @I81@
+1 CHIL @I82@
+0 @F32@ FAM
+1 HUSB @I83@
+1 WIFE @I81@
+1 MARR
+2 DATE 1765
+2 PLAC Harrowgate
+1 CHIL @I9@
+0 @F33@ FAM
+1 HUSB @I82@
+1 WIFE @I84@
+1 MARR
+2 DATE 1767
+2 PLAC Little Wick
+1 CHIL @I85@
+1 CHIL @I86@
+0 @F34@ FAM
+1 HUSB @I87@
+1 WIFE @I85@
+1 MARR
+2 DATE 1789
+2 PLAC Greywater
+1 CHIL @I29@
+0 @F35@ FAM
+1 HUSB @I88@
+1 WIFE @I86@
+1 MARR
+2 DATE 1793
+2 PLAC Northmoor
+1 CHIL @I25@
 0 @N1@ NOTE Arthur and Emily grew up in the manor house at Millbrook, which staye
 1 CONC d with House Elmhurst until 1930.
 0 TRLR

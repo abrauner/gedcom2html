@@ -1,15 +1,16 @@
 # Examples
 
 `showcase.ged` is an **invented** family (the Ashfords of Millbrook and their
-in-laws): 78 people in 30 families, from the 1740s to today. Every name, place
+in-laws): 88 people in 35 families, from the 1700s to today. Every name, place
 and date is made up. It uses every feature of the page once or more and is the
 input for the demo page; `examples_test.go` keeps the facts below true.
 
 ```sh
 go build -o gedcom2html .
-./gedcom2html -o showcase.html examples/showcase.ged                       # everybody
-./gedcom2html -deceased-only -living mask -mask-reach all \
-    -view fan -root I59 -o showcase-masked.html examples/showcase.ged      # privacy filter
+./gedcom2html -root I79 -ancestors 0 -descendants all \
+    -o showcase.html examples/showcase.ged                                 # everybody, one tree
+./gedcom2html -deceased-only -living mask -mask-reach all -view fan \
+    -root I79 -ancestors 0 -descendants all -o showcase-masked.html examples/showcase.ged      # privacy filter
 ./gedcom2html -lang de -o showcase-de.html examples/showcase.ged           # German interface
 ```
 
@@ -20,6 +21,8 @@ with `-lang`.
 
 | Feature | Look at |
 | --- | --- |
+| Common ancestors of every line: the whole tree from one person | Gideon Ashford and Martha Whitlock (I79, I80): Thomas (I1, White Line) is their son, Henry Brightwell (I9, Yellow) their grandson, William Calloway (I29, Green) and Peter Dunmore (I25, Northmoor) their great-grandsons. Open the page on I79 with all descendants |
+| Cousins who marry (a person appears twice in the descendant view) | Susan Brightwell (I18) and William Calloway (I29); Margaret Ashford (I14) and Peter Dunmore (I25) |
 | Five children in one family | Thomas Ashford and Mary Penrose (I1, I2): I3 to I7 |
 | Remarriage, half-siblings | Henry Brightwell (I9): children of Jane Hale (I17, I18) and of Elizabeth Ashford (I19, I20) |
 | Divorce with a date | Mary Brightwell (I20) and John Pike (I31), 1835 |
