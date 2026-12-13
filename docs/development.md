@@ -40,7 +40,7 @@ family file or a page generated from one.
 | `internal/sample` | Deterministic synthetic GEDCOM generator for tests and benchmarks |
 | `cmd/gensample` | CLI around `internal/sample` |
 | `testdata/sample.ged` | Small hand-written fixture with invented people |
-| `examples/showcase.ged` | Invented 78-person family that uses every page feature (the demo input); `examples/README.md` says where to see what |
+| `examples/showcase.ged` | Invented 88-person family that uses every page feature (the demo input); `examples/README.md` says where to see what |
 | `.goreleaser.yaml`, `.github/workflows/` | Release configuration, CI and release workflows |
 | `openspec/` | Specifications (`specs/`) and archived feature changes (`changes/archive/`) |
 
