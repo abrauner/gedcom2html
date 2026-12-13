@@ -245,6 +245,7 @@ links are repaired or skipped with a warning instead of aborting.
 ```sh
 go test ./...
 go run ./cmd/gensample -n 3000 > sample.ged   # synthetic tree for trying things out
+# examples/showcase.ged is an invented family that uses every feature, see examples/README.md
 ```
 
 See the [developer guide](docs/development.md) for the architecture, the
