@@ -243,6 +243,24 @@ release, and the archives get signed build provenance (public repositories
 only; verify with `gh attestation verify`). Commit messages starting with
 `docs:`, `test:` or `ci:` are left out of the release notes.
 
+Two more jobs follow the release in the same workflow (a separate one would not
+start, because events caused by `GITHUB_TOKEN` trigger no workflows):
+
+- `demo` downloads the `linux_amd64` archive of the new release, checks it
+  against `checksums.txt` and runs `.github/scripts/build-demo.sh` with it on
+  `examples/showcase.ged`. The script writes `site/index.html` and
+  `site/masked.html` and, with `CHROME` set, one screenshot per view. The
+  screenshots are uploaded as release assets and appended to the release notes
+  as a `## Screenshots` section (an earlier section is replaced on a re-run),
+  and `site/` becomes the Pages artifact.
+- `deploy` publishes that artifact with `actions/deploy-pages`. Every release
+  replaces the site, so it always shows the latest version. The repository
+  needs Settings > Pages > Source: GitHub Actions once.
+
+A failure in these jobs leaves the already published release as it is. To try
+the script locally: `CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+.github/scripts/build-demo.sh ./gedcom2html /tmp/demo`.
+
 Supply chain: workflow actions are pinned to commit hashes (the version is in
 a comment) and updated by Dependabot (`.github/dependabot.yml`); GoReleaser
 itself is pinned to an exact version in the workflow. The release job builds

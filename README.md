@@ -6,6 +6,11 @@ Turns a GEDCOM file into **one self-contained, static HTML page** with an
 interactive family tree. No server, no external resources, no dependencies
 beyond the Go standard library. Built for trees of a few thousand people.
 
+**Live demo:** <https://abrauner.github.io/gedcom2html/> shows the invented
+family from [`examples/showcase.ged`](examples/README.md), rebuilt with every
+release (a [second page](https://abrauner.github.io/gedcom2html/masked.html)
+shows the privacy filter).
+
 The page can be opened straight from disk or put on any web host. With
 `-deceased-only` it contains no data of living people, so it can be shared
 publicly.

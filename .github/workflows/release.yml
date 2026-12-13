@@ -52,3 +52,75 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
             dist/checksums.txt
+
+  # Renders examples/showcase.ged with the released binary, attaches
+  # screenshots of the three views to the release and prepares the demo site
+  # for GitHub Pages. A failure here leaves the published release untouched.
+  demo:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the screenshots, edit the release notes
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the released binary
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dl \
+            --pattern 'gedcom2html_*_linux_amd64.tar.gz' --pattern checksums.txt
+          (cd dl && sha256sum --check --ignore-missing checksums.txt)
+          tar -xzf dl/gedcom2html_*_linux_amd64.tar.gz -C dl
+          bin=$(find "$PWD/dl" -name gedcom2html -type f)
+          test "$("$bin" -version)" = "gedcom2html $TAG" || { "$bin" -version; exit 1; }
+          echo "BIN=$bin" >> "$GITHUB_ENV"
+
+      - name: Render the demo site and the screenshots
+        env:
+          CHROME: google-chrome
+        run: .github/scripts/build-demo.sh "$BIN" demo
+
+      - name: Attach the screenshots to the release
+        run: |
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber demo/shots/*.png
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          # keep the generated notes, replace an older screenshots section on a re-run
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body \
+            | awk '/^## Screenshots$/ {exit} {print}' > notes.md
+          {
+            echo
+            echo "## Screenshots"
+            echo
+            echo "The [demo family](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/examples/README.md) rendered by this release."
+            echo
+            echo "![Top-down view]($base/showcase-top-down.png)"
+            echo
+            echo "![Left-to-right view]($base/showcase-left-right.png)"
+            echo
+            echo "![Fan view]($base/showcase-fan.png)"
+          } >> notes.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: demo/site
+
+  # Publishes the demo site; every release replaces the previous one, so the
+  # page always shows the latest version. Needs Settings > Pages > Source:
+  # GitHub Actions (set once).
+  deploy:
+    needs: demo
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
