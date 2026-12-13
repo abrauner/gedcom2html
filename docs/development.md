@@ -40,6 +40,7 @@ family file or a page generated from one.
 | `internal/sample` | Deterministic synthetic GEDCOM generator for tests and benchmarks |
 | `cmd/gensample` | CLI around `internal/sample` |
 | `testdata/sample.ged` | Small hand-written fixture with invented people |
+| `examples/showcase.ged` | Invented 78-person family that uses every page feature (the demo input); `examples/README.md` says where to see what |
 | `.goreleaser.yaml`, `.github/workflows/` | Release configuration, CI and release workflows |
 | `openspec/` | Specifications (`specs/`) and archived feature changes (`changes/archive/`) |
 
@@ -209,6 +210,9 @@ divided by `/* ---------- name ---------- */` comments:
 - `main_test.go`: end-to-end runs of `run()` with temporary files, flag
   errors, log output, and a 3000-person synthetic tree;
   `BenchmarkConvert3000` measures a full conversion.
+- `examples_test.go`: `examples/showcase.ged` parses without warnings, keeps its
+  lines, living and presumed-dead people, and leaks nobody under the privacy
+  filter in 2026 and 2040.
 - `cmd/gensample`: output is valid GEDCOM.
 
 The JavaScript has no automated tests. After changing the page, check it in
