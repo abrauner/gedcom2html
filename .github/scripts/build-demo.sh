@@ -12,7 +12,7 @@ set -euo pipefail
 bin=${1:?usage: build-demo.sh BINARY OUTDIR}
 out=${2:?usage: build-demo.sh BINARY OUTDIR}
 src=examples/showcase.ged
-root=I79 # Gideon Ashford: the common ancestor of every line, so the whole tree is one view
+root=I1 # Gideon Ashford: the common ancestor of every line, so the whole tree is one view
 show="-ancestors 0 -descendants all"
 title="Ashford Family"
 
